@@ -2,6 +2,8 @@
 
 > Založeno 2026-12-12 (S73). Zdroj pravdy pro to, jak se vyvíjí, testuje a vydává.
 
+> **Stav 2026-12-12: vývojová verze (`dev`) je uspaná.** Majitel nejdřív dodělá ostrou verzi (platby, přihlášení, Google Play). Pracuje se jen na `main`, do `dev` se nic nekopíruje. Kód Coache je uložený v `main`, jen vypnutý (`FEATURES.coach` v `src/lib/channel.ts`). Až se k němu vrátíme, stačí `main` sloučit do `dev`.
+
 ## 1. Dvě verze
 
 | | Ostrá (live) | Vývojová (dev) |
