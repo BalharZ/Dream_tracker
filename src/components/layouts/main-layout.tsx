@@ -17,7 +17,9 @@ import {
 
 // Served from public/ by Vercel; the native shell loads the live site so the
 // download button only makes sense in a regular browser.
-const ANDROID_APK_URL = "/DreamTracker.apk";
+// The dev deploy hands out the "Northstar Dev" test app instead.
+const ANDROID_APK_URL = IS_DEV_CHANNEL ? "/NorthstarDev.apk" : "/DreamTracker.apk";
+const ANDROID_APK_NAME = IS_DEV_CHANNEL ? "NorthstarDev.apk" : "Northstar.apk";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -60,7 +62,7 @@ export default function MainLayout({
           {!Capacitor.isNativePlatform() && (
             <a
               href={ANDROID_APK_URL}
-              download="Northstar.apk"
+              download={ANDROID_APK_NAME}
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <Download className="h-5 w-5" />
@@ -82,7 +84,7 @@ export default function MainLayout({
             <Button variant="ghost" size="icon" asChild>
               <a
                 href={ANDROID_APK_URL}
-                download="Northstar.apk"
+                download={ANDROID_APK_NAME}
                 aria-label="Get Android app"
                 title="Get Android app"
               >

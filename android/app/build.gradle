@@ -16,6 +16,23 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Two apps side by side on one phone (owner, 2026-12-12):
+    //  - live: com.dreamtracker.app — the Google Play app, loads the `main`
+    //    deploy (dream-tracker-ochre.vercel.app).
+    //  - dev:  com.dreamtracker.app.dev, "Northstar Dev" — loads the `dev`
+    //    branch deploy (src/dev/assets/capacitor.config.json overrides the
+    //    generated config, src/dev/res the app name).
+    flavorDimensions "channel"
+    productFlavors {
+        live {
+            dimension "channel"
+        }
+        dev {
+            dimension "channel"
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

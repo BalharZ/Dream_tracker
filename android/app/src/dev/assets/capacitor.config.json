@@ -1,0 +1,9 @@
+{
+	"appId": "com.dreamtracker.app.dev",
+	"appName": "Northstar Dev",
+	"webDir": "dist",
+	"server": {
+		"url": "https://dream-tracker-git-dev-balharzs-projects.vercel.app",
+		"cleartext": false
+	}
+}
