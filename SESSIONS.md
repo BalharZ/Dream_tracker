@@ -539,6 +539,7 @@ Detail viz `docs/NAMING.md` (sekce „Provedeno"). Viditelný název → Northst
   4. **Nové APK** (`public/DreamTracker.apk`): přijímač střídá obrázky sám, i když se appka týden neotevře. Staré APK přepne obrázek jen při otevření appky.
   *Majitel:* spustit `supabase/sql/S72_dream_negative_image.sql` (bez něj nejde negativní obrázek uložit, zbytek appky funguje). Nainstalovat nové APK.
   *Ověřeno:* `tsc`, `vite build`, `gradlew assembleDebug`, náhled 375 px (Coach stránka bez přetečení, formulář snu s náhledem negativního obrázku), výpočet střídání v prohlížeči. Notifikaci na telefonu neověřeno.
+- [x] **S73 Ostrá a vývojová verze** ✅ 2026-12-12 — větve `main` (ostrá) a `dev` (vývojová), Android appka „Northstar Dev“ vedle ostré, Coach a Pro + AI jen ve vývojové (`src/lib/channel.ts`), potvrzení každého mazání, ceník Pro měsíčně/ročně/doživotně, testovací přepínač plánu jen pro účet majitele, SQL S72 spuštěno. Postup a co zbývá na Google Play: `docs/RELEASE.md`.
 - [~] **S61b Chytré připomínky Pro** — částečně ✅ 2026-11-13:
   - ✅ **Týdenní souhrn:** karta na Dashboardu v neděli (tento týden) a v pondělí (minulý týden): % splněných dnů, pruh u každého zvyku, „Carried your week“ a „Focus this week“. Ve Free je rozmazaná se zámkem. Pro dostane v neděli v 19:00 notifikaci. Měsíční zvyky se nepočítají.
   - ⏳ **Víc připomínek denně:** potřebuje nový sloupec v tabulce `habits` (SQL od majitele) a úpravu formuláře.
