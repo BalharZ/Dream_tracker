@@ -22,7 +22,7 @@
 4. **Stažení appky na přihlašovací stránce** (teď je tlačítko vidět až po přihlášení) — drobnost.
 5. **Majitel:** Play Console účet, doplnit `[TODO]` v Privacy/Terms, rozhodnout název (Northstar je obsazený), grafika a screenshoty → interní test → uzavřený test.
 6. **S66 Platby** — RevenueCat + Google Play Billing (Pro měsíčně / ročně / doživotně), až bude appka v Play Console.
-7. **S76 Přihlášení přes Google** — nativní plugin, OAuth klient od majitele. Facebook později.
+7. **S76 Přihlášení přes Google** — kód ✅ 2026-12-12, čeká na nastavení od majitele. Nativní `GoogleSignInPlugin` (androidx Credential Manager + googleid, nonce SHA-256) → `supabase.auth.signInWithIdToken`; v prohlížeči `signInWithOAuth` s přesměrováním. Tlačítko „Continue with Google“ pod formulářem login/registrace, skryté, dokud není `VITE_GOOGLE_WEB_CLIENT_ID`. Odhlášení zapomene vybraný účet. APK 1.0.80 (versionCode 80) v `public/DreamTracker.apk`, `assembleLiveDebug` prošel, web `tsc` + `vite build` OK, tlačítko ověřeno v náhledu se zkušební proměnnou. **Nastaveno 2026-12-12:** Google Cloud projekt `dream-tracker-app` (osobní Gmail), Supabase provider, proměnná ve Vercelu, detaily v `docs/RELEASE.md`. Přihlášení na localhostu ověřeno. Zbývá: nasadit web a otestovat na ostrém webu a na telefonu (APK 1.0.80). APK narostlo na ~35 MB (knihovny Google Play služeb, debug build bez zmenšení). Facebook později.
 
 Odloženo: Coach + AI (S64/S65) — kód je v `main`, vypnutý přes `FEATURES.coach`.
 

@@ -58,9 +58,25 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 
 ### Přihlášení přes Google / Facebook
 - Appka je WebView a Google v něm webové přihlášení blokuje. Musí se použít nativní přihlášení (plugin) → nové APK, pak `supabase.auth.signInWithIdToken`.
-- Majitel založí v Google Cloud Console OAuth klienta (Web + Android se SHA-1 podpisového klíče) a zapne Google v Supabase → Authentication → Providers.
+- **Kód je hotový (S76, APK 1.0.80):** nativní plugin `GoogleSignInPlugin` (Credential Manager), web `src/lib/google-sign-in.ts`. V prohlížeči jde přihlášení přes přesměrování Supabase OAuth. Tlačítko „Continue with Google“ se ukáže, až bude nastavená proměnná `VITE_GOOGLE_WEB_CLIENT_ID`.
+- **Nastaveno 2026-12-12 (osobní Gmail majitele):** Google Cloud projekt **Dream Tracker** (ID `dream-tracker-app`), souhlasová obrazovka „Dream Tracker“ zveřejněná (In production, jen základní rozsahy → bez ověřování Googlem). Klienti: webový „Dream Tracker web“ (Client ID `800650815688-llt4cl31iivlkj2oc1ua7n5lsl48osfs.apps.googleusercontent.com`, secret jen u majitele a v Supabase), Android „APK z webu (debug)“, „release (upload key)“, „Northstar Dev (debug)“. Supabase: Google provider zapnutý. Vercel: `VITE_GOOGLE_WEB_CLIENT_ID` (Production + Preview). Ověřeno přihlášení na localhostu. Starý projekt `northstar-517510` vypnutý (smaže se po 30 dnech).
+- Při testu dokončit výběr účtu do pár minut, jinak Supabase vrátí „OAuth state has expired“ a pošle na Site URL nepřihlášeného.
+- V okně Googlu je „Pokračovat do aplikace cqhggjhidxmtmnunhzjx.supabase.co“. Hezký název by chtěl vlastní doménu pro Supabase Auth (placené).
+- Po přejmenování appky změnit název v Google Auth Platform → Branding.
+- **Původní postup (pro případ, že by se nastavovalo znovu):**
+  1. [Google Cloud Console](https://console.cloud.google.com) → nový projekt (např. „Northstar“) → *APIs & Services → OAuth consent screen*: External, název appky, e-mail podpory, rozsahy `openid`, `email`, `profile` → publikovat (In production).
+  2. *Credentials → Create credentials → OAuth client ID → Web application.* Do *Authorized redirect URIs* dát `https://cqhggjhidxmtmnunhzjx.supabase.co/auth/v1/callback`. Opsat **Client ID** a **Client secret**.
+  3. Ve stejném projektu *OAuth client ID → Android*, balíček `com.dreamtracker.app`, jeden klient pro každý otisk SHA-1:
+     - `81:3B:41:64:DC:AC:38:D6:B5:EB:E0:D2:BF:20:B3:C4:DF:35:B7:EB` — debug klíč na PC majitele, tím je podepsané APK ke stažení z webu (`/DreamTracker.apk`),
+     - `76:77:00:61:BE:7E:2B:5D:64:F6:F6:BF:29:D1:48:F2:C9:2A:EE:66` — upload klíč (release build),
+     - později SHA-1 z Play Console → *App integrity → App signing* (verze z Google Play).
+     - Appka Northstar Dev (`com.dreamtracker.app.dev`) potřebuje vlastního Android klienta se stejným debug SHA-1.
+  4. Supabase → *Authentication → Providers → Google*: zapnout, vložit Client ID a Client secret webového klienta. *Skip nonce check* nechat vypnuté. V *URL Configuration* musí být mezi Redirect URLs `https://dream-tracker-ochre.vercel.app`.
+  5. Vercel → projekt → *Settings → Environment Variables*: `VITE_GOOGLE_WEB_CLIENT_ID` = Client ID webového klienta → Redeploy. (Pro lokální vývoj totéž do `.env.local`.)
+- Účet založený e-mailem a heslem se při přihlášení Googlem se stejným e-mailem propojí, protože e-maily jsou potvrzené (auto-potvrzení je zapnuté).
+- Chyba `DEVELOPER_ERROR` / „No credentials available“ v appce většinou znamená chybějícího Android klienta pro daný SHA-1 nebo balíček.
 - Facebook: potřebuje Facebook Developer appku a její schválení (Meta review). Doporučení: spustit s Googlem, Facebook později — přináší málo registrací a hodně papírování.
-- Kdy: Google přihlášení klidně až během uzavřeného testu (SHA-1 z Play App Signing je známé až po nahrání do Play Console). Na schválení appky nemá vliv.
+- Verze z Google Play bude fungovat až po přidání SHA-1 z Play App Signing (bod 3). Na schválení appky nemá vliv.
 
 ## 4. Pořadí
 1. S73 ✅ verze live/dev, potvrzení mazání, ceník, přepínač pro majitele.
@@ -82,6 +98,8 @@ cd android
 .\gradlew.bat assembleLiveDebug     # APK ke stažení z ostrého webu
 .\gradlew.bat assembleDevDebug      # APK Northstar Dev
 ```
+
+- Pokud `gradlew.bat` spadne na „Unable to access jarfile …Northstar Goals\gradle…“ (kvůli „&“ v cestě), spustit wrapper přímo: `& "$env:JAVA_HOME\bin\java.exe" -classpath "gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain assembleLiveDebug`.
 
 - Před každým nahráním do Play Console zvýšit `versionCode` v `android/app/build.gradle` (teď 1) a podle potřeby `versionName`.
 - Cesta k projektu obsahuje „&“, a na tom na Windows padá `npx cap …`. Volat CLI přímo: `node node_modules/@capacitor/cli/bin/capacitor sync`.

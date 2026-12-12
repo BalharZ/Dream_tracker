@@ -7,6 +7,7 @@ import { queryClient } from "@/lib/queryClient";
 // import { seedDemoData, type DemoPreset } from "@/lib/seed-demo-data";
 import { syncWidgetConfig, clearWidgetConfig } from "@/lib/widget-sync";
 import { useToast } from "@/hooks/use-toast";
+import { clearNativeGoogleAccount } from "@/lib/google-sign-in";
 import type { User } from "@supabase/supabase-js";
 
 type AuthUser = {
@@ -151,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.clear();
       setUser(null);
       clearWidgetConfig();
+      clearNativeGoogleAccount();
     },
     onError: (error: Error) => {
       toast({ title: "Logout failed", description: error.message, variant: "destructive" });

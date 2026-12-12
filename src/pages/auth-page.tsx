@@ -7,6 +7,8 @@ import { useForm } from "react-hook-form";
 import { useLocation } from "wouter";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { googleSignInEnabled, signInWithGoogle, GoogleSignInCancelled } from "@/lib/google-sign-in";
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
@@ -84,6 +86,45 @@ function AuthTabs() {
         </button>
       </div>
       {tab === "login" ? <LoginForm /> : <RegisterForm />}
+      {googleSignInEnabled && <GoogleButton />}
+    </div>
+  );
+}
+
+// S76: works for both login and registration — Supabase creates the account
+// on first Google sign-in.
+function GoogleButton() {
+  const { toast } = useToast();
+  const [pending, setPending] = useState(false);
+  const onClick = async () => {
+    setPending(true);
+    try {
+      await signInWithGoogle();
+    } catch (e) {
+      if (!(e instanceof GoogleSignInCancelled)) {
+        toast({ title: "Google sign-in failed", description: (e as Error).message, variant: "destructive" });
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <div className="mt-4 space-y-4">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="h-px flex-1 bg-border" />
+        or
+        <div className="h-px flex-1 bg-border" />
+      </div>
+      <Button type="button" variant="outline" className="w-full" disabled={pending} onClick={onClick}>
+        {pending ? (
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        ) : (
+          <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.2s2.7-6.2 6-6.2c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.7 2.3 2.4 6.6 2.4 12s4.3 9.7 9.6 9.7c5.5 0 9.2-3.9 9.2-9.4 0-.6-.07-1.1-.16-1.6H12z" />
+          </svg>
+        )}
+        Continue with Google
+      </Button>
     </div>
   );
 }
