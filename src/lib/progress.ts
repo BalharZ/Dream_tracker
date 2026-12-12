@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { conversionFactor } from "@/lib/units";
+import { refreshHabitsWidget } from "@/lib/widget-refresh";
 import type { Goal, Habit, HabitProgress } from "@shared/schema";
 
 /**

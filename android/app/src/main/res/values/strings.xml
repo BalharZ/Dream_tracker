@@ -6,6 +6,9 @@
     <string name="custom_url_scheme">com.dreamtracker.app</string>
     <string name="widget_title">Today\'s habits</string>
     <string name="widget_refresh">⟳</string>
-    <string name="widget_empty">No habits to show.\nTap to open Northstar and sign in.</string>
+    <string name="widget_empty">Loading…</string>
+    <string name="widget_empty_signed_out">Not signed in.\nTap to open Northstar and sign in.</string>
+    <string name="widget_empty_no_habits">No habits yet.\nTap to open Northstar and add one.</string>
+    <string name="widget_empty_error">Couldn\'t load habits. Tap ⟳ to retry.\n(%1$s)</string>
     <string name="widget_description">Check off today\'s habits right from your home screen.</string>
 </resources>

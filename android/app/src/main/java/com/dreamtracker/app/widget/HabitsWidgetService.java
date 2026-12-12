@@ -1,5 +1,7 @@
 package com.dreamtracker.app.widget;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.widget.RemoteViews;
@@ -46,7 +48,10 @@ public class HabitsWidgetService extends RemoteViewsService {
       // Runs on a binder thread — synchronous network is allowed here.
       items.clear();
       WidgetApi.Config cfg = WidgetApi.readConfig(context);
-      if (cfg == null) return; // not signed in yet → empty view
+      if (cfg == null) {
+        showEmptyMessage(context.getString(R.string.widget_empty_signed_out));
+        return;
+      }
       try {
         JSONObject body = new JSONObject();
         body.put("p_token", cfg.token);
@@ -63,9 +68,25 @@ public class HabitsWidgetService extends RemoteViewsService {
           h.done = o.optBoolean("done", false);
           items.add(h);
         }
-      } catch (Exception ignored) {
-        // Offline / server error — keep the list empty rather than crash.
+        if (items.isEmpty()) {
+          showEmptyMessage(context.getString(R.string.widget_empty_no_habits));
+        }
+      } catch (Exception e) {
+        // Offline / server error — keep the list empty, but say why.
+        items.clear();
+        String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        if (reason.length() > 80) reason = reason.substring(0, 80) + "…";
+        showEmptyMessage(context.getString(R.string.widget_empty_error, reason));
       }
+    }
+
+    /** The empty view is owned by the provider's RemoteViews; patch its text. */
+    private void showEmptyMessage(String text) {
+      AppWidgetManager manager = AppWidgetManager.getInstance(context);
+      int[] ids = manager.getAppWidgetIds(new ComponentName(context, HabitsWidgetProvider.class));
+      RemoteViews patch = new RemoteViews(context.getPackageName(), R.layout.widget_habits);
+      patch.setTextViewText(R.id.widget_empty, text);
+      manager.partiallyUpdateAppWidget(ids, patch);
     }
 
     @Override

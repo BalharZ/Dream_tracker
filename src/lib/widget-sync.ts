@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { supabase } from "./supabase";
 import { recomputeProgress } from "./progress";
+import { refreshHabitsWidget } from "./widget-refresh";
 
 // S17: Android home-screen widget support. The native widget runs outside the
 // WebView (no Supabase session), so it authenticates with a long-lived random
@@ -70,6 +71,7 @@ export async function clearWidgetConfig(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await Preferences.remove({ key: WIDGET_CFG_KEY });
+    refreshHabitsWidget();
   } catch {
     // ignore
   }

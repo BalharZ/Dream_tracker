@@ -103,7 +103,7 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
     }
   }
 
-  private void notifyDataChanged(Context context) {
+  static void notifyDataChanged(Context context) {
     AppWidgetManager manager = AppWidgetManager.getInstance(context);
     int[] ids = manager.getAppWidgetIds(
         new ComponentName(context, HabitsWidgetProvider.class));
