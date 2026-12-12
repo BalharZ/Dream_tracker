@@ -13,7 +13,7 @@
 > Pracuje se jen na `main` (ostrá verze). Větev `dev` je uspaná, nic do ní nekopírovat. Detaily: `docs/RELEASE.md`.
 
 1. ~~**Přihlášení do ostré verze**~~ ✅ 2026-12-12 — bez opravy. Supabase Auth odpovídá (health 200, zkušební přihlášení neexistujícím účtem vrací normální `invalid_credentials`, auto-potvrzení e-mailu zapnuté), ostrý bundle míří na správný projekt a kód přihlášení se od S19 nezměnil. Majitel potvrdil, že se teď přihlásí normálně všude (PC, mobil, appka). Pokud se to vrátí, zapsat přesnou hlášku a zařízení.
-2. **S74 Capacitor upgrade** — z API 34 na úroveň, kterou chce Google Play (35/36), release podpisový klíč, balíček `.aab`.
+2. ~~**S74 Capacitor upgrade**~~ ✅ 2026-12-12 — Capacitor 6 → 8 (oficiální migrátor 6→7→8), cílové API **36**, compile 36, min 24, Gradle 8.14.3, AGP 8.13, Java 21 (JDK z Android Studia). Release klíč `android/keystore/northstar-release.jks` + hesla v `android/keystore.properties` (obojí v gitignore, **jen na PC majitele — zálohovat**). `bundleLiveRelease` postaví podepsaný `.aab`, ověřeno `keytool -printcert` a merged manifestem (targetSdk 36). Web beze změny: bez `viewport-fit=cover` Capacitor 8 sám odsadí obsah od systémových lišt. Postup buildu v `docs/RELEASE.md` §5. **Majitel otestuje** nové APK (přihlášení, notifikace zvyků, widget, stažení obrázků) — nativní kód se kompiluje bez chyb, na telefonu zatím neověřeno.
 3. **S75 Smazání účtu** — v Nastavení + webová stránka pro smazání (požadavek Google Play).
 4. **Stažení appky na přihlašovací stránce** (teď je tlačítko vidět až po přihlášení) — drobnost.
 5. **Majitel:** Play Console účet, doplnit `[TODO]` v Privacy/Terms, rozhodnout název (Northstar je obsazený), grafika a screenshoty → interní test → uzavřený test.

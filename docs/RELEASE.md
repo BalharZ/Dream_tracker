@@ -44,8 +44,8 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 
 ### Před nahráním na Google Play (blokery)
 1. **Účet Google Play Console** ($25 jednorázově), ověření identity. Osobní účet založený po listopadu 2023 musí před ostrým vydáním projít **uzavřeným testem s aspoň 12 testery po dobu 14 dní**. Firemní účet (Dream IT Company, s D-U-N-S číslem) tuhle povinnost nemá.
-2. **Cílové Android API.** Appka teď cílí na API 34 (Capacitor 6). Google Play vyžaduje pro nové appky aktuální úroveň (API 35, od srpna 2026 pravděpodobně 36). Potřeba upgrade Capacitor 6 → 7/8 — udělá Claude (S74), majitel jen otestuje.
-3. **Podpisový klíč pro vydání** a balíček `.aab` místo debug APK. Klíč vytvoří Claude, majitel ho musí bezpečně uložit (ztráta = konec aktualizací; Play App Signing to zmírní).
+2. ~~**Cílové Android API.**~~ ✅ S74: Capacitor 8, cílové API 36. Majitel otestuje nové APK na telefonu.
+3. ~~**Podpisový klíč pro vydání** a balíček `.aab`~~ ✅ S74: klíč vytvořen, `.aab` se staví (viz §5). **Majitel musí klíč zálohovat** (ztráta = konec aktualizací; Play App Signing to zmírní).
 4. **Právní texty:** doplnit `[TODO]` v `public/privacy.html` a `public/terms.html` (firma, IČO, adresa, e-mail).
 5. **Název appky:** rozhodnout (`docs/NAMING.md`). „Northstar“ jako habit tracker na Google Play už existuje.
 6. **Obsah obchodu:** ikona 512×512, grafika 1024×500, aspoň 2 screenshoty telefonu, krátký a dlouhý popis, kategorie, hodnocení obsahu, formulář Data safety, kontakt.
@@ -64,9 +64,30 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 
 ## 4. Pořadí
 1. S73 ✅ verze live/dev, potvrzení mazání, ceník, přepínač pro majitele.
-2. S74 upgrade Capacitoru (cílové API), release podpis, `.aab`.
+2. S74 ✅ upgrade Capacitoru (cílové API 36), release podpis, `.aab`.
 3. S75 smazání účtu v appce + webová stránka pro smazání.
 4. Majitel: Play Console, texty, grafika → interní test → uzavřený test.
 5. S66 platby (RevenueCat + Play Billing) během testu.
 6. S76 přihlášení přes Google během testu.
 7. Ostré vydání.
+
+## 5. Build nativní appky (od S74)
+
+Capacitor 8, cílové API 36, min API 24, Gradle 8.14.3, Java 21. Systémová Java na PC je 17, proto `JAVA_HOME` na JDK z Android Studia.
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+cd android
+.\gradlew.bat bundleLiveRelease     # Google Play: app\build\outputs\bundle\liveRelease\app-live-release.aab
+.\gradlew.bat assembleLiveDebug     # APK ke stažení z ostrého webu
+.\gradlew.bat assembleDevDebug      # APK Northstar Dev
+```
+
+- Před každým nahráním do Play Console zvýšit `versionCode` v `android/app/build.gradle` (teď 1) a podle potřeby `versionName`.
+- Cesta k projektu obsahuje „&“, a na tom na Windows padá `npx cap …`. Volat CLI přímo: `node node_modules/@capacitor/cli/bin/capacitor sync`.
+
+### Podpisový klíč (upload key)
+- `android/keystore/northstar-release.jks`, alias `northstar`, RSA 4096, platnost 10 000 dní.
+- Hesla jsou v `android/keystore.properties`. Oba soubory jsou v gitignore a **existují jen na tomhle PC**.
+- **Zálohovat** oba soubory (správce hesel nebo šifrovaný disk mimo PC). Při nahrání zapnout v Play Console **Play App Signing**: Google pak drží podpisový klíč appky a tenhle klíč slouží jen k nahrávání. Když se ztratí, dá se přes podporu Google vyměnit.
+- Otisk upload klíče: SHA-1 `76:77:00:61:BE:7E:2B:5D:64:F6:F6:BF:29:D1:48:F2:C9:2A:EE:66`. Pro přihlášení přes Google (S76) bude potřeba hlavně SHA-1 z Play App Signing, ten bude znát až Play Console.
