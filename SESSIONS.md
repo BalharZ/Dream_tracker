@@ -8,6 +8,20 @@
 > Pravidla: vždy jen 1 session za konverzaci. Po dokončení označit ✅ a doplnit, jak ověřit.
 > Sessiony S1–S8 nepotřebují DB. S9–S17 potřebují SQL v Supabase (přístup dá majitel přes Chrome extension).
 
+## ▶ Další na řadě (2026-12-12) — cesta na Google Play
+
+> Pracuje se jen na `main` (ostrá verze). Větev `dev` je uspaná, nic do ní nekopírovat. Detaily: `docs/RELEASE.md`.
+
+1. **Přihlášení do ostré verze** — majitel hlásí, že se nemůže přihlásit na https://dream-tracker-ochre.vercel.app. Zjistit, co přesně se děje (chyba / nic / odhlásí), a opravit.
+2. **S74 Capacitor upgrade** — z API 34 na úroveň, kterou chce Google Play (35/36), release podpisový klíč, balíček `.aab`.
+3. **S75 Smazání účtu** — v Nastavení + webová stránka pro smazání (požadavek Google Play).
+4. **Stažení appky na přihlašovací stránce** (teď je tlačítko vidět až po přihlášení) — drobnost.
+5. **Majitel:** Play Console účet, doplnit `[TODO]` v Privacy/Terms, rozhodnout název (Northstar je obsazený), grafika a screenshoty → interní test → uzavřený test.
+6. **S66 Platby** — RevenueCat + Google Play Billing (Pro měsíčně / ročně / doživotně), až bude appka v Play Console.
+7. **S76 Přihlášení přes Google** — nativní plugin, OAuth klient od majitele. Facebook později.
+
+Odloženo: Coach + AI (S64/S65) — kód je v `main`, vypnutý přes `FEATURES.coach`.
+
 ## Stav
 - [x] S1  Cíle — kritické opravy formuláře ✅
 - [x] S2  Zvyky — úklid formuláře, stepper čísel, default šance ✅
