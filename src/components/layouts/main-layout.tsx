@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
+import { FEATURES, IS_DEV_CHANNEL } from "@/lib/channel";
 import {
   LayoutDashboard,
   Star,
@@ -24,8 +25,9 @@ const navigation = [
   { name: "Goals", href: "/goals", icon: Target },
   { name: "Rewards", href: "/rewards", icon: Gift },
   { name: "Habits", href: "/habits", icon: Repeat2 },
-  // S60/S72: the coach chat is its own page, right of Habits (owner).
-  { name: "Coach", href: "/coach", icon: MessageCircle },
+  // S60/S72: the coach chat is its own page, right of Habits (owner); dev
+  // channel only until it is ready.
+  ...(FEATURES.coach ? [{ name: "Coach", href: "/coach", icon: MessageCircle }] : []),
 ];
 
 export default function MainLayout({
@@ -145,6 +147,12 @@ function Brand({ className }: { className?: string }) {
     <div className={cn("flex items-center gap-2.5", className)}>
       <img src="/icons/icon-512.png" alt="" className="h-8 w-8 rounded-lg shadow-sm" />
       <span className="font-display text-xl font-bold tracking-tight">Northstar</span>
+      {/* Tells the test app / preview apart from the store version. */}
+      {IS_DEV_CHANNEL && (
+        <span className="rounded bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+          Dev
+        </span>
+      )}
     </div>
   );
 }

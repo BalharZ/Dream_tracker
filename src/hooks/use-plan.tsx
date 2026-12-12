@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useState } from "react";
 import { PaywallDialog, type PaywallReason } from "@/components/plan/paywall-dialog";
+import { FEATURES } from "@/lib/channel";
 
 /**
  * Free / Pro plans (S57, docs/MONETIZATION.md §1).
@@ -29,7 +30,8 @@ const TEST_PLAN_KEY = "ns-test-plan";
 function readTestPlan(): Plan {
   try {
     const v = localStorage.getItem(TEST_PLAN_KEY);
-    return v === "pro" || v === "pro_ai" ? v : "free";
+    if (v === "pro_ai") return FEATURES.aiPlan ? v : "pro";
+    return v === "pro" ? v : "free";
   } catch {
     return "free";
   }

@@ -2,6 +2,7 @@ import { Check, Crown, Sparkles } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { FEATURES } from "@/lib/channel";
 
 /** Why the paywall opened — picks the headline so it always matches what the user just tried. */
 export type PaywallReason =
@@ -28,34 +29,44 @@ const HEADLINES: Record<PaywallReason, { title: string; text: string }> = {
   "ai-coach": { title: "Meet your AI coach", text: "Break dreams into goals, plan your week and get a weekly review — with Pro + AI." },
   "ai-images": { title: "Picture your dream", text: "Generate images of your dream — even you, at your goal — with Pro + AI." },
   reminders: { title: "Smarter reminders", text: "A weekly review of your habits every Sunday, plus motivational reminders — with Pro." },
-  upgrade: { title: "Go further with Northstar Pro", text: "Unlimited dreams, goals, habits and rewards, full stats, exports — and an AI coach." },
+  upgrade: { title: "Go further with Northstar Pro", text: "Unlimited dreams, goals, habits and rewards, full stats, weekly review and exports." },
 };
 
 // Prices from docs/MONETIZATION.md §2 — shown for the test build only; real
 // prices come from Google Play once payments are wired up (S66).
+// Store launch (owner, 2026-12-12): Pro only, as monthly, yearly or lifetime —
+// same features, just a different way to pay. Pro + AI waits in the dev
+// channel. Monthly/yearly prices are a proposal until set in Play Console.
+const PRO_FEATURES = ["Unlimited dreams, goals, habits & rewards", "Full stats & history", "Weekly review", "Excel / PDF export, backups"];
 const PLANS = [
+  { id: "pro_monthly", name: "Pro Monthly", price: "$4.99", note: "per month · cancel any time", features: PRO_FEATURES },
   {
-    id: "lifetime",
-    name: "Pro Lifetime",
-    price: "$99",
-    note: "one-time · launch price (list $149)",
-    features: ["Unlimited dreams, goals, habits & rewards", "Full stats & history", "Excel / PDF export, backups", "Themes & icons"],
-  },
-  {
-    id: "pro_ai",
-    name: "Pro + AI",
-    price: "$7.99",
-    note: "per month · or $59.99 / year with a 7-day trial",
-    features: ["Everything in Pro", "AI coach that sets up your habits", "Weekly AI review", "AI dream images"],
+    id: "pro_yearly",
+    name: "Pro Yearly",
+    price: "$29.99",
+    note: "per year · $2.50 / month",
+    features: PRO_FEATURES,
     highlight: true,
   },
+  { id: "pro_lifetime", name: "Pro Lifetime", price: "$99", note: "one-time · launch price (list $149)", features: PRO_FEATURES },
+  ...(FEATURES.aiPlan
+    ? [
+        {
+          id: "pro_ai",
+          name: "Pro + AI",
+          price: "$7.99",
+          note: "per month · or $59.99 / year",
+          features: ["Everything in Pro", "AI coach that sets up your habits", "Weekly AI review", "AI dream images"],
+        },
+      ]
+    : []),
 ];
 
 export function PaywallDialog({ reason, onClose }: { reason: PaywallReason | null; onClose: () => void }) {
   const copy = HEADLINES[reason || "upgrade"];
   return (
     <Dialog open={reason !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="max-w-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Crown className="h-5 w-5 text-amber-500" />
@@ -64,7 +75,7 @@ export function PaywallDialog({ reason, onClose }: { reason: PaywallReason | nul
           <DialogDescription>{copy.text}</DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className={cn("grid gap-3", PLANS.length > 3 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
           {PLANS.map((p) => (
             <div
               key={p.id}
@@ -95,7 +106,7 @@ export function PaywallDialog({ reason, onClose }: { reason: PaywallReason | nul
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
-          Already have AI with Lifetime? The AI add-on will be $4.99 / month. Payments are not live yet.
+          Payments through Google Play are coming soon.
         </p>
       </DialogContent>
     </Dialog>

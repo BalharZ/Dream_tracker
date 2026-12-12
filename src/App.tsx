@@ -15,6 +15,7 @@ import RewardsPage from "@/pages/rewards-page";
 import SettingsPage from "@/pages/settings-page";
 import CoachPage from "@/pages/coach-page";
 import MainLayout from "./components/layouts/main-layout";
+import { FEATURES } from "@/lib/channel";
 
 function Router() {
   return (
@@ -25,7 +26,8 @@ function Router() {
       <ProtectedRoute path="/goals" component={GoalsPage} />
       <ProtectedRoute path="/rewards" component={RewardsPage} />
       <ProtectedRoute path="/habits" component={HabitsPage} />
-      <ProtectedRoute path="/coach" component={CoachPage} />
+      {/* Coach is dev-only until it is ready (src/lib/channel.ts). */}
+      {FEATURES.coach && <ProtectedRoute path="/coach" component={CoachPage} />}
       <ProtectedRoute path="/settings" component={SettingsPage} />
       <Route component={NotFound} />
     </Switch>

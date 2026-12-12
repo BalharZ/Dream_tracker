@@ -2,6 +2,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Habit, Goal, Reward, isActiveHabit } from "@shared/schema";
 import { supabase } from "@/lib/supabase";
@@ -595,19 +596,20 @@ function HabitsPage() {
                     <ArchiveRestore className="h-4 w-4 mr-1" />
                     Restore
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-destructive"
-                    aria-label={`Delete ${habit.name} forever`}
-                    onClick={() => {
-                      if (confirm(`Delete "${habit.name}" forever, including its whole history?`)) {
-                        deleteHabit.mutate(habit.id);
-                      }
-                    }}
+                  <ConfirmDelete
+                    title={`Delete “${habit.name}” forever?`}
+                    description={"Its whole history goes too. This can't be undone."}
+                    onConfirm={() => deleteHabit.mutate(habit.id)}
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive"
+                      aria-label={`Delete ${habit.name} forever`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </ConfirmDelete>
                 </li>
               ))}
             </ul>

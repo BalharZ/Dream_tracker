@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { exportUserData } from "@/lib/export-data";
-import { usePlan, type Plan } from "@/hooks/use-plan";
+import { FREE_LIMITS, usePlan, type Plan } from "@/hooks/use-plan";
+import { FEATURES, IS_DEV_CHANNEL, isOwner } from "@/lib/channel";
 
 // Served from public/ by Vercel; the native shell loads the live site so the
 // download button only makes sense in a regular browser.
@@ -34,7 +35,7 @@ const PRO_EXPORTS = [
   { label: "Restore from backup", Icon: History },
 ];
 
-const PLAN_NAMES: Record<Plan, string> = { free: "Free", pro: "Pro Lifetime", pro_ai: "Pro + AI" };
+const PLAN_NAMES: Record<Plan, string> = { free: "Free", pro: "Pro", pro_ai: "Pro + AI" };
 
 export default function SettingsPage() {
   const { user, logoutMutation } = useAuth();
@@ -100,26 +101,35 @@ export default function SettingsPage() {
             <div>
               <p className="text-sm text-muted-foreground">Current plan</p>
               <p className="font-medium">{PLAN_NAMES[plan]}</p>
+              {!isPro && (
+                <p className="text-xs text-muted-foreground">
+                  Free: {FREE_LIMITS.dreams} dreams, {FREE_LIMITS.goals} goals, {FREE_LIMITS.rewards} rewards,{" "}
+                  {FREE_LIMITS.habits} active habits
+                </p>
+              )}
             </div>
             {!isPro && <Button onClick={() => openPaywall("upgrade")}>See Pro</Button>}
           </div>
           {/* S57: TEST switch until payments exist (S66 replaces it with the
-              entitlements table). Only changes this browser. */}
+              entitlements table). Only changes this device. Live app: owner
+              account only; dev app: everyone (testers). */}
+          {(IS_DEV_CHANNEL || isOwner(user?.email)) && (
           <div className="space-y-2 rounded-lg border border-dashed p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Test mode — simulate a plan
             </p>
             <div className="flex flex-wrap gap-2">
-              {(Object.keys(PLAN_NAMES) as Plan[]).map((p) => (
+              {(Object.keys(PLAN_NAMES) as Plan[]).filter((p) => p !== "pro_ai" || FEATURES.aiPlan).map((p) => (
                 <Button key={p} size="sm" variant={plan === p ? "default" : "outline"} onClick={() => setTestPlan(p)}>
                   {PLAN_NAMES[p]}
                 </Button>
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              Payments are not live yet. This switch only affects this device and will be removed at launch.
+              Test switch for the owner and testers. It changes the plan on this device only.
             </p>
           </div>
+          )}
         </CardContent>
       </Card>
 

@@ -1,5 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -7,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { supabase } from "@/lib/supabase";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 import { Plus, Loader2, Trash2, ImageIcon, X } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from "@/components/ui/form";
 import { useState } from "react";
@@ -116,6 +118,7 @@ export default function DreamsPage() {
 
 function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; onSuccess: () => void; onDelete?: () => void }) {
   const { user } = useAuth();
+  const { toast } = useToast();
   const form = useForm({
     defaultValues: {
       name: dream?.name || "",
@@ -145,6 +148,9 @@ function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; on
       queryClient.invalidateQueries({ queryKey: ["goals"] });
       form.reset();
       onSuccess();
+    },
+    onError: (error: any) => {
+      toast({ variant: "destructive", title: "Couldn't save the dream", description: error.message });
     },
   });
 
@@ -241,13 +247,15 @@ function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; on
           </Button>
 
           {onDelete && (
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={onDelete}
+            <ConfirmDelete
+              title={`Delete “${dream?.name}”?`}
+              description={"The dream is deleted for good. This can't be undone."}
+              onConfirm={onDelete}
             >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+              <Button type="button" variant="destructive" aria-label="Delete dream">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </ConfirmDelete>
           )}
         </div>
       </form>

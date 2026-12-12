@@ -16,6 +16,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Input } from "@/components/ui/input";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { usePlan } from "@/hooks/use-plan";
@@ -1150,21 +1151,15 @@ export function HabitForm({
                   </Button>
                 )}
                 {habit && onDelete && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    onClick={() => {
-                      if (
-                        confirm(
-                          "Delete this habit forever, including its whole history?\n\nTip: use Archive instead — the habit disappears from your list but you can restore it any time.",
-                        )
-                      ) {
-                        onDelete();
-                      }
-                    }}
+                  <ConfirmDelete
+                    title={`Delete “${habit.name}” forever?`}
+                    description={"Its whole history goes too. This can't be undone.\n\nTip: use Archive instead — the habit disappears from your list but you can restore it any time."}
+                    onConfirm={onDelete}
                   >
-                    Delete
-                  </Button>
+                    <Button type="button" variant="destructive">
+                      Delete
+                    </Button>
+                  </ConfirmDelete>
                 )}
 
                 <Button

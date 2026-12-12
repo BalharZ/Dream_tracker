@@ -1,6 +1,7 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -437,14 +438,11 @@ function AddRewardForm({
           </Button>
 
           {reward && (
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => deleteReward.mutate()}
-              disabled={deleteReward.isPending}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <ConfirmDelete title={`Delete “${reward.name}”?`} onConfirm={() => deleteReward.mutate()}>
+              <Button type="button" variant="destructive" disabled={deleteReward.isPending} aria-label="Delete reward">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </ConfirmDelete>
           )}
         </div>
       </form>
