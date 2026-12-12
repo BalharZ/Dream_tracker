@@ -36,6 +36,15 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <!-- Invisible trampoline for widget row taps (S78). -->
+        <activity
+            android:name=".widget.WidgetActionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".widget.HabitsWidgetService"
             android:exported="false"

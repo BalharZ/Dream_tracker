@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
 import { FEATURES, IS_DEV_CHANNEL } from "@/lib/channel";
+import { WidgetActionHandler } from "@/components/habits/widget-action-handler";
 import {
   LayoutDashboard,
   Star,
@@ -44,6 +45,8 @@ export default function MainLayout({
 
   return (
     <div className="min-h-screen flex">
+      {/* S78: number entry / roulette opened from the home-screen widget. */}
+      <WidgetActionHandler />
       {/* Desktop Sidebar — night sky, gold for the active item. */}
       <aside className="hidden md:flex sticky top-0 h-screen flex-col w-64 shrink-0 bg-sidebar text-sidebar-foreground">
         <div className="px-6 py-6">

@@ -1,23 +1,52 @@
 package com.dreamtracker.app.widget;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * JS bridge so the web app can tell the home-screen widget to reload right
- * after login (config written) and after a habit is filled in the app.
- * Without it the widget only refreshed every 30 min or on ⟳. Registered in
- * MainActivity; the web side (src/lib/widget-refresh.ts) checks
- * Capacitor.isPluginAvailable("HabitsWidget") so older APKs just skip it.
+ * JS bridge between the home-screen widget and the web app.
+ *  - refresh(): the app tells the widget to reload (after login and after a
+ *    habit is filled in the app).
+ *  - takePendingAction(): a widget tap that needs the app (number entry, or
+ *    ✓ on a habit with a reward → roulette). WidgetActionActivity stores it,
+ *    the app reads it on start and whenever the "widgetAction" event fires.
+ * Registered in MainActivity; the web side (src/lib/widget-refresh.ts,
+ * widget-action-handler.tsx) checks Capacitor.isPluginAvailable first.
  */
 @CapacitorPlugin(name = "HabitsWidget")
 public class HabitsWidgetPlugin extends Plugin {
+
+  private static volatile JSObject pendingAction;
+
+  static void setPendingAction(long habitId, String mode) {
+    JSObject a = new JSObject();
+    a.put("habitId", habitId);
+    a.put("mode", mode);
+    pendingAction = a;
+  }
 
   @PluginMethod
   public void refresh(PluginCall call) {
     HabitsWidgetProvider.notifyDataChanged(getContext());
     call.resolve();
+  }
+
+  @PluginMethod
+  public void takePendingAction(PluginCall call) {
+    JSObject a = pendingAction;
+    pendingAction = null;
+    call.resolve(a != null ? a : new JSObject());
+  }
+
+  @Override
+  protected void handleOnResume() {
+    // App already running (or just started) after a widget tap: nudge the web
+    // layer; it calls takePendingAction() itself.
+    if (pendingAction != null) {
+      notifyListeners("widgetAction", new JSObject(), true);
+    }
   }
 }

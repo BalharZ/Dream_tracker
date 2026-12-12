@@ -14,9 +14,10 @@ import com.dreamtracker.app.R;
 import org.json.JSONObject;
 
 /**
- * Home-screen widget (S17): lists today's habits, a tap on the circle marks
- * the habit done for today (sets the value to its target) directly via the
- * Supabase RPC — without opening the app.
+ * Home-screen widget (S17): lists today's habits. Tap on the name opens the
+ * app with a number-entry dialog; tap on the circle marks the habit done
+ * (value = target) via the Supabase RPC without opening the app — or, when
+ * the habit has a reward, opens the app so the roulette can play.
  */
 public class HabitsWidgetProvider extends AppWidgetProvider {
 
@@ -42,28 +43,30 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
     views.setRemoteAdapter(R.id.widget_list, svc);
     views.setEmptyView(R.id.widget_list, R.id.widget_empty);
 
-    // Item tap template — items fill in EXTRA_HABIT_ID (needs FLAG_MUTABLE).
-    Intent complete = new Intent(context, HabitsWidgetProvider.class).setAction(ACTION_COMPLETE);
-    PendingIntent completePI = PendingIntent.getBroadcast(
-        context, 0, complete,
+    // Item tap template → WidgetActionActivity; rows fill in the habit id and
+    // which part was tapped (name = number entry, ✓ = complete). FLAG_MUTABLE
+    // so the fill-in extras can be merged.
+    Intent action = new Intent(context, WidgetActionActivity.class);
+    PendingIntent actionPI = PendingIntent.getActivity(
+        context, 0, action,
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-    views.setPendingIntentTemplate(R.id.widget_list, completePI);
+    views.setPendingIntentTemplate(R.id.widget_list, actionPI);
 
-    // Refresh button.
+    // The whole header bar (title + ⟳) refreshes; it no longer opens the app,
+    // so a slightly-off tap on ⟳ doesn't launch Northstar (owner 2026-12-12).
     Intent refresh = new Intent(context, HabitsWidgetProvider.class).setAction(ACTION_REFRESH);
     PendingIntent refreshPI = PendingIntent.getBroadcast(
         context, 1, refresh,
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    views.setOnClickPendingIntent(R.id.widget_refresh, refreshPI);
+    views.setOnClickPendingIntent(R.id.widget_header, refreshPI);
 
-    // Title / empty state tap opens the app.
+    // Empty state ("not signed in" etc.) tap opens the app.
     Intent open = context.getPackageManager()
         .getLaunchIntentForPackage(context.getPackageName());
     if (open != null) {
       PendingIntent openPI = PendingIntent.getActivity(
           context, 2, open,
           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-      views.setOnClickPendingIntent(R.id.widget_title, openPI);
       views.setOnClickPendingIntent(R.id.widget_empty, openPI);
     }
 

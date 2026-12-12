@@ -30,6 +30,7 @@ public class HabitsWidgetService extends RemoteViewsService {
     double value;
     String unit;
     boolean done;
+    boolean hasReward;
   }
 
   static final class HabitsFactory implements RemoteViewsFactory {
@@ -66,6 +67,7 @@ public class HabitsWidgetService extends RemoteViewsService {
           h.value = o.optDouble("value", 0);
           h.unit = o.optString("unit", "");
           h.done = o.optBoolean("done", false);
+          h.hasReward = o.optBoolean("has_reward", false);
           items.add(h);
         }
         if (items.isEmpty()) {
@@ -115,9 +117,17 @@ public class HabitsWidgetService extends RemoteViewsService {
       row.setInt(R.id.item_check, "setBackgroundResource",
           h.done ? R.drawable.widget_check_done : R.drawable.widget_check_todo);
 
-      Intent fillIn = new Intent();
-      fillIn.putExtra(HabitsWidgetProvider.EXTRA_HABIT_ID, h.id);
-      row.setOnClickFillInIntent(R.id.item_root, fillIn);
+      // Name/progress → number entry in the app; circle → complete.
+      Intent entry = new Intent();
+      entry.putExtra(HabitsWidgetProvider.EXTRA_HABIT_ID, h.id);
+      entry.putExtra(WidgetActionActivity.EXTRA_ACTION, WidgetActionActivity.ACTION_ENTRY);
+      row.setOnClickFillInIntent(R.id.item_text, entry);
+
+      Intent check = new Intent();
+      check.putExtra(HabitsWidgetProvider.EXTRA_HABIT_ID, h.id);
+      check.putExtra(WidgetActionActivity.EXTRA_ACTION, WidgetActionActivity.ACTION_CHECK);
+      check.putExtra(WidgetActionActivity.EXTRA_HAS_REWARD, h.hasReward);
+      row.setOnClickFillInIntent(R.id.item_check, check);
 
       return row;
     }
