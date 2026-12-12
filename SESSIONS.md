@@ -12,7 +12,7 @@
 
 > Pracuje se jen na `main` (ostrá verze). Větev `dev` je uspaná, nic do ní nekopírovat. Detaily: `docs/RELEASE.md`.
 
-1. **Přihlášení do ostré verze** — majitel hlásí, že se nemůže přihlásit na https://dream-tracker-ochre.vercel.app. Zjistit, co přesně se děje (chyba / nic / odhlásí), a opravit.
+1. ~~**Přihlášení do ostré verze**~~ ✅ 2026-12-12 — bez opravy. Supabase Auth odpovídá (health 200, zkušební přihlášení neexistujícím účtem vrací normální `invalid_credentials`, auto-potvrzení e-mailu zapnuté), ostrý bundle míří na správný projekt a kód přihlášení se od S19 nezměnil. Majitel potvrdil, že se teď přihlásí normálně všude (PC, mobil, appka). Pokud se to vrátí, zapsat přesnou hlášku a zařízení.
 2. **S74 Capacitor upgrade** — z API 34 na úroveň, kterou chce Google Play (35/36), release podpisový klíč, balíček `.aab`.
 3. **S75 Smazání účtu** — v Nastavení + webová stránka pro smazání (požadavek Google Play).
 4. **Stažení appky na přihlašovací stránce** (teď je tlačítko vidět až po přihlášení) — drobnost.
