@@ -30,8 +30,12 @@
             android:layout_height="wrap_content"
             android:text="@string/widget_refresh"
             android:textColor="#C4B5FD"
-            android:textSize="16sp"
-            android:padding="4dp" />
+            android:textSize="22sp"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp" />
     </LinearLayout>
 
     <ListView
