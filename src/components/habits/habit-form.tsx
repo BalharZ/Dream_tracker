@@ -1032,8 +1032,8 @@ export function HabitForm({
                             </div>
                             <div className="flex flex-col flex-1 min-w-0">
                               <span className="font-medium text-sm truncate">{reward.name}</span>
+                              <span className="text-xs text-muted-foreground mt-2">Chance</span>
                               <div className="flex items-center gap-2 mt-1">
-                                <span className="text-xs text-muted-foreground">Chance:</span>
                                 {(() => {
                                   let otherChances = 0;
                                   for (const id of selectedRewards) {
@@ -1056,16 +1056,16 @@ export function HabitForm({
                                         const finalValue = Math.max(0, Math.min(num, maxAllowed));
                                         setRewardChances(prev => ({ ...prev, [reward.id]: finalValue }));
                                       }}
-                                      className="w-32"
-                                      inputClassName="h-8"
-                                      buttonClassName="h-8 w-8"
+                                      className="flex-1 max-w-[200px]"
+                                      inputClassName="h-9 text-base"
+                                      buttonClassName="h-9 w-9"
                                     />
                                   );
                                 })()}
                                 <span className="text-xs text-muted-foreground">%</span>
                               </div>
+                              <span className="text-xs text-muted-foreground mt-2">Pieces per win</span>
                               <div className="flex items-center gap-2 mt-1">
-                                <span className="text-xs text-muted-foreground">Pieces per win:</span>
                                 <NumberStepper
                                   min={1}
                                   max={99}
@@ -1082,9 +1082,9 @@ export function HabitForm({
                                       [reward.id]: Math.max(1, Math.min(num, 99)),
                                     }));
                                   }}
-                                  className="w-32"
-                                  inputClassName="h-8"
-                                  buttonClassName="h-8 w-8"
+                                  className="flex-1 max-w-[200px]"
+                                  inputClassName="h-9 text-base"
+                                  buttonClassName="h-9 w-9"
                                 />
                                 <span className="text-xs text-muted-foreground">×</span>
                               </div>

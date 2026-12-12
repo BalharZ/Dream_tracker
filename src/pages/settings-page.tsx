@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
 import { openExternalUrl } from "@/lib/local-notifications";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getNativeAppVersion } from "@/lib/widget-refresh";
 import {
   CloudUpload,
   Crown,
@@ -57,6 +58,11 @@ export default function SettingsPage() {
     }
   };
   const isNative = Capacitor.isNativePlatform();
+  // S79: which APK is installed ("1.0.79"); null = older than S79.
+  const [appVersion, setAppVersion] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (isNative) getNativeAppVersion().then(setAppVersion);
+  }, [isNative]);
 
   return (
     <div className="space-y-8 max-w-2xl">
@@ -193,7 +199,7 @@ export default function SettingsPage() {
                   variant="outline"
                   className="w-full justify-start"
                   onClick={() =>
-                    openExternalUrl(`${window.location.origin}${ANDROID_APK_URL}`)
+                    openExternalUrl(`${window.location.origin}${ANDROID_APK_URL}?v=${Date.now()}`)
                   }
                 >
                   <Download className="mr-2 h-5 w-5" />
@@ -204,6 +210,11 @@ export default function SettingsPage() {
                   Needed only after updates that change the app itself (like
                   notifications or the widget).
                 </p>
+                {appVersion !== undefined && (
+                  <p className="text-xs text-muted-foreground">
+                    Installed app: {appVersion ? `v${appVersion}` : "older version — please update"}
+                  </p>
+                )}
               </div>
             </div>
           ) : (

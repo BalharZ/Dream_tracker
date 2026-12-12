@@ -19,6 +19,8 @@ export interface NumberStepperProps {
   inputClassName?: string;
   buttonClassName?: string;
   "aria-label"?: string;
+  /** Called when the user presses Enter / the keyboard's done key in the field. */
+  onEnter?: () => void;
 }
 
 export function NumberStepper({
@@ -32,6 +34,7 @@ export function NumberStepper({
   className,
   inputClassName,
   buttonClassName,
+  onEnter,
   ...rest
 }: NumberStepperProps) {
   const clamp = (n: number) => {
@@ -86,6 +89,13 @@ export function NumberStepper({
           }
           const num = parseFloat(raw.replace(",", "."));
           onChange(Number.isNaN(num) ? "" : num);
+        }}
+        enterKeyHint={onEnter ? "done" : undefined}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && onEnter) {
+            e.preventDefault();
+            onEnter();
+          }
         }}
         onBlur={() => {
           if (value === "" || Number.isNaN(current)) return;

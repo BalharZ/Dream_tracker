@@ -34,6 +34,20 @@ public class HabitsWidgetPlugin extends Plugin {
     call.resolve();
   }
 
+  /** S79: installed native version, shown in Settings so it is clear which APK is on the phone. */
+  @PluginMethod
+  public void getInfo(PluginCall call) {
+    JSObject r = new JSObject();
+    try {
+      android.content.pm.PackageInfo p = getContext().getPackageManager()
+          .getPackageInfo(getContext().getPackageName(), 0);
+      r.put("versionName", p.versionName);
+      r.put("versionCode", androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(p));
+    } catch (Exception ignored) {
+    }
+    call.resolve(r);
+  }
+
   @PluginMethod
   public void takePendingAction(PluginCall call) {
     JSObject a = pendingAction;

@@ -25,6 +25,7 @@ import { FREE_LIMITS, usePlan } from "@/hooks/use-plan";
 import { ToastAction } from "@/components/ui/toast";
 import { parseHabitChances, weeklyChanceKey } from "@/lib/habit-chances";
 import { syncHabitReminders } from "@/lib/local-notifications";
+import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
 import { cn } from "@/lib/utils";
 
 type ProgressMap = Record<number, Record<string, number>>;
@@ -189,11 +190,9 @@ function HabitsPage() {
 
       await recomputeProgress(user!.id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
-      queryClient.invalidateQueries({ queryKey: ["goals"] });
-      queryClient.invalidateQueries({ queryKey: ["dreams"] });
-    },
+    // S79: also refresh the dashboard's today/period queries so a value set
+    // here (e.g. back to 0) shows there immediately.
+    onSuccess: () => invalidateHabitData(),
   });
 
   const [lastUpdate, setLastUpdate] = useState<{
@@ -242,31 +241,34 @@ function HabitsPage() {
     }
     const spinWeekly = weekJustCompleted && weeklyRewards.length > 0;
 
-    updateProgress.mutate({ habitId, value, date });
+    const saved = updateProgress
+      .mutateAsync({ habitId, value, date })
+      .then(() => true)
+      .catch((error) => {
+        console.error("Error saving habit progress:", error);
+        return false;
+      });
 
     // The dialog passes the habit's target as the win threshold; for
     // sub-exercise habits the value is the summed quantity across units (owner
     // #2), which is measured against the same target_value.
     const threshold = target ?? habit.target_value;
 
-    const timeout = setTimeout(() => {
-      if (threshold > 0 && value >= threshold) {
-        const habitRewards = rewards?.filter(r => {
-          try {
-            const chances = JSON.parse(r.habit_chances || "{}");
-            return chances[habitId] !== undefined;
-          } catch {
-            return false;
-          }
-        }) || [];
-
-        if (habitRewards.length > 0) {
-          setSelectedHabitForReward(habit);
-          setShowRewardRoulette(true);
-          // The weekly roulette follows once the daily one is closed.
-          if (spinWeekly) setPendingWeeklyHabit(habit);
-          return;
-        }
+    const timeout = setTimeout(async () => {
+      // S79: one daily reward per habit and day — ask the server after the
+      // save has landed (the claim flips a flag on that day's progress row).
+      const eligible =
+        threshold > 0 &&
+        value >= threshold &&
+        (await saved) &&
+        (rewards || []).some((r) => parseHabitChances(r.habit_chances)[habitId] !== undefined) &&
+        (await claimDailyReward(user!.id, habitId, date));
+      if (eligible) {
+        setSelectedHabitForReward(habit);
+        setShowRewardRoulette(true);
+        // The weekly roulette follows once the daily one is closed.
+        if (spinWeekly) setPendingWeeklyHabit(habit);
+        return;
       }
       if (spinWeekly) setWeeklyRouletteHabit(habit);
     }, 800);

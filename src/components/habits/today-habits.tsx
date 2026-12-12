@@ -18,6 +18,7 @@ import { applySnowballGrowth } from "@/lib/snowball";
 import { syncHabitReminders } from "@/lib/local-notifications";
 import { habitFrequency, periodDoneCount, periodStart, weekStart } from "@/lib/frequency";
 import { RewardRoulette } from "@/components/habits/reward-roulette";
+import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
 
 /**
  * Compact "fill today's habits" list for the Dashboard. Writing a value reuses
@@ -183,14 +184,7 @@ export function TodayHabits() {
     mutationFn: async ({ habitId, value }: { habitId: number; value: number }) => {
       await saveProgress(habitId, value);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
-      queryClient.invalidateQueries({ queryKey: ["goals"] });
-      queryClient.invalidateQueries({ queryKey: ["dreams"] });
-      queryClient.invalidateQueries({ queryKey: ["habit_progress_today"] });
-      queryClient.invalidateQueries({ queryKey: ["habit_progress_period"] });
-      queryClient.invalidateQueries({ queryKey: ["habit_progress_all"] });
-    },
+    onSuccess: () => invalidateHabitData(),
     onError: (error) => {
       console.error("Error saving today's habit:", error);
       toast({
@@ -212,26 +206,56 @@ export function TodayHabits() {
     });
 
   const commit = (habit: Habit, value: number) => {
+    if (saveTimers.current[habit.id]) clearTimeout(saveTimers.current[habit.id]);
     delete pending.current[habit.id];
-    updateProgress.mutate({ habitId: habit.id, value });
-    if (value >= habit.target_value && habitHasRewards(habit.id)) {
-      setRouletteHabit(habit);
-      setShowRoulette(true);
-    }
+    updateProgress.mutate(
+      { habitId: habit.id, value },
+      {
+        // S79: the roulette waits for the save, then asks the server whether
+        // today's reward for this habit is still unclaimed (once per day).
+        onSuccess: async () => {
+          if (value < habit.target_value || !habitHasRewards(habit.id)) return;
+          if (await claimDailyReward(user!.id, habit.id, dateStr)) {
+            setRouletteHabit(habit);
+            setShowRoulette(true);
+          }
+        },
+      },
+    );
   };
+
+  // S79: habits whose number the user typed / stepped since the last confirm.
+  // For them ✓ (or Enter) confirms the typed value — 5 stays 5, 0 stays 0 —
+  // instead of overwriting it with the target.
+  const edited = useRef<Set<number>>(new Set());
+
+  const toNumber = (raw: number | string) =>
+    raw === "" || typeof raw === "string" ? Number(String(raw).replace(",", ".")) || 0 : raw;
 
   const handleChange = (habit: Habit, raw: number | string) => {
     setValues((prev) => ({ ...prev, [habit.id]: raw }));
-    const numeric = raw === "" || typeof raw === "string" ? Number(raw) || 0 : raw;
+    const numeric = toNumber(raw);
+    edited.current.add(habit.id);
     pending.current[habit.id] = numeric;
     if (saveTimers.current[habit.id]) clearTimeout(saveTimers.current[habit.id]);
     saveTimers.current[habit.id] = setTimeout(() => commit(habit, numeric), 700);
   };
 
+  const confirmTyped = (habit: Habit) => {
+    edited.current.delete(habit.id);
+    commit(habit, toNumber(values[habit.id] ?? 0));
+  };
+
   const markDone = (habit: Habit) => {
-    if (saveTimers.current[habit.id]) clearTimeout(saveTimers.current[habit.id]);
-    setValues((prev) => ({ ...prev, [habit.id]: habit.target_value }));
-    commit(habit, habit.target_value);
+    if (edited.current.has(habit.id)) {
+      confirmTyped(habit);
+      return;
+    }
+    // Untouched: ✓ fills the target, but never lowers a value already above it.
+    const current = toNumber(values[habit.id] ?? 0);
+    const next = Math.max(current, habit.target_value);
+    setValues((prev) => ({ ...prev, [habit.id]: next }));
+    commit(habit, next);
   };
 
   // Flush any debounced-but-uncommitted edits when the component unmounts (e.g.
@@ -327,6 +351,7 @@ export function TodayHabits() {
                     <NumberStepper
                       value={value}
                       onChange={(v) => handleChange(habit, v)}
+                      onEnter={() => confirmTyped(habit)}
                       min={0}
                       className="flex-1"
                       inputClassName="h-9"

@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Habit, Reward } from "@shared/schema";
 import { supabase } from "@/lib/supabase";
-import { queryClient } from "@/lib/queryClient";
 import { recomputeProgress } from "@/lib/progress";
+import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
 import { parseHabitChances } from "@/lib/habit-chances";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -62,9 +62,7 @@ export function WidgetActionHandler() {
       if (error) throw error;
       await supabase.from("habits").update({ current_value: v }).eq("id", h.id);
       await recomputeProgress(user!.id);
-      for (const key of ["habits", "goals", "dreams", "habit_progress_today", "habit_progress_period", "habit_progress_all"]) {
-        queryClient.invalidateQueries({ queryKey: [key] });
-      }
+      invalidateHabitData();
     },
     [user],
   );
@@ -92,7 +90,11 @@ export function WidgetActionHandler() {
       if (action.mode === "done") {
         try {
           await save(theHabit, theHabit.target_value);
-          if (hasReward(theHabit, list)) setShowRoulette(true);
+          if (hasReward(theHabit, list) && (await claimDailyReward(user.id, theHabit.id, dateStr()))) {
+            setShowRoulette(true);
+          } else {
+            toast({ title: "Done", description: `${theHabit.name}: ${theHabit.target_value} ${theHabit.unit}` });
+          }
         } catch {
           toast({ variant: "destructive", title: "Couldn't save", description: "Check your connection and try again." });
         }
@@ -131,7 +133,9 @@ export function WidgetActionHandler() {
     try {
       await save(habit, v);
       setEntryOpen(false);
-      if (v >= habit.target_value && hasReward(habit, rewards)) setShowRoulette(true);
+      // S79: one reward per habit and day.
+      if (v >= habit.target_value && hasReward(habit, rewards) && (await claimDailyReward(user!.id, habit.id, dateStr())))
+        setShowRoulette(true);
       else toast({ title: "Saved", description: `${habit.name}: ${v} / ${habit.target_value} ${habit.unit}` });
     } catch {
       toast({ variant: "destructive", title: "Couldn't save", description: "Check your connection and try again." });
