@@ -46,7 +46,8 @@ public class HabitReminderPlugin extends Plugin {
                 final File altImageFile = ReminderImages.cacheFile(getContext(), id + "_alt");
                 HabitReminderScheduler.Alt alt = negFrom > 0 && n.has("altBody")
                     ? new HabitReminderScheduler.Alt(n.optString("altBody", ""), altImageUrl,
-                        altImageFile.getAbsolutePath(), negFrom, n.optBoolean("baseIsNegative", false))
+                        altImageFile.getAbsolutePath(), negFrom, n.optBoolean("baseIsNegative", false),
+                        n.optInt("posShare", -1))
                     : null;
 
                 // Pre-cache the image to a stable local file now, so the receiver

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { conversionFactor } from "@/lib/units";
+import { dayMet, isQuitHabit } from "@/lib/habit-direction";
 import { refreshHabitsWidget } from "@/lib/widget-refresh";
 import type { Goal, Habit, HabitProgress } from "@shared/schema";
 
@@ -7,7 +8,9 @@ import type { Goal, Habit, HabitProgress } from "@shared/schema";
  * Recompute the cascade habit -> goal -> dream and persist the results.
  *
  * Model:
- *  - habit contribution = sum of all habit_progress.value rows for that habit
+ *  - habit contribution = sum of all habit_progress.value rows for that habit;
+ *    S80 quit habits (limits) contribute the number of days within the limit
+ *    instead — summing cigarettes would make smoking more look like progress
  *  - leaf goal (no subgoals): progress = min(100, fulfilled / final_count * 100)
  *    where fulfilled = sum of contributions of habits linked to the goal
  *  - parent goal (has subgoals): progress = weighted average of its subgoals
@@ -33,12 +36,15 @@ export async function recomputeProgress(userId: string): Promise<void> {
   const goals = (goalsRes.data || []) as Goal[];
   const habits = (habitsRes.data || []) as Habit[];
   const progress = (progressRes.data || []) as Pick<HabitProgress, "habit_id" | "value">[];
+  const habitById = new Map(habits.map((h) => [h.id, h]));
   const dreams = (dreamsRes.data || []) as { id: number; progress: number }[];
 
   // Sum of progress values per habit.
   const fulfilledByHabit = new Map<number, number>();
   for (const p of progress) {
-    fulfilledByHabit.set(p.habit_id, (fulfilledByHabit.get(p.habit_id) || 0) + (p.value || 0));
+    const h = habitById.get(p.habit_id);
+    const amount = h && isQuitHabit(h) ? (dayMet(h, p.value) ? 1 : 0) : p.value || 0;
+    fulfilledByHabit.set(p.habit_id, (fulfilledByHabit.get(p.habit_id) || 0) + amount);
   }
 
   // Sum of habit contributions per goal, converted into the goal's unit
@@ -47,7 +53,7 @@ export async function recomputeProgress(userId: string): Promise<void> {
   const fulfilledByGoal = new Map<number, number>();
   for (const h of habits) {
     if (h.goal_id == null) continue;
-    const factor = conversionFactor(h.unit, goalById.get(h.goal_id)?.unit);
+    const factor = isQuitHabit(h) ? 1 : conversionFactor(h.unit, goalById.get(h.goal_id)?.unit);
     const contribution = (fulfilledByHabit.get(h.id) || 0) * factor;
     fulfilledByGoal.set(h.goal_id, (fulfilledByGoal.get(h.goal_id) || 0) + contribution);
   }

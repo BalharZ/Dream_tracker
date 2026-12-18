@@ -33,6 +33,9 @@ public class HabitReminderScheduler {
     public static final String EXTRA_ALT_IMAGE_PATH = "altImagePath";
     public static final String EXTRA_NEG_FROM = "negFromMillis";
     public static final String EXTRA_BASE_NEG = "baseIsNegative";
+    // S80: share of positive reminders (0-100) once negFrom has passed;
+    // -1 = legacy S72 day-by-day alternation.
+    public static final String EXTRA_POS_SHARE = "posShare";
 
     /** S72 alternate content for one reminder. */
     public static class Alt {
@@ -41,13 +44,27 @@ public class HabitReminderScheduler {
         public final String imagePath;
         public final long negFromMillis;
         public final boolean baseIsNegative;
+        public final int posShare;
 
-        public Alt(String body, String imageUrl, String imagePath, long negFromMillis, boolean baseIsNegative) {
+        public Alt(String body, String imageUrl, String imagePath, long negFromMillis,
+                boolean baseIsNegative, int posShare) {
             this.body = body;
             this.imageUrl = imageUrl;
             this.imagePath = imagePath;
             this.negFromMillis = negFromMillis;
             this.baseIsNegative = baseIsNegative;
+            this.posShare = posShare;
+        }
+
+        /**
+         * Should this firing show the negative content? Before negFrom never;
+         * after it, S80 posShare decides (0 = always, random otherwise), or the
+         * S72 every-other-day alternation when the web build sent no share.
+         */
+        public boolean negativeNow(long nowMillis) {
+            if (negFromMillis <= 0 || nowMillis < negFromMillis) return false;
+            if (posShare >= 0) return Math.random() * 100 >= posShare;
+            return negativeOn(nowMillis, negFromMillis);
         }
     }
 
@@ -88,6 +105,7 @@ public class HabitReminderScheduler {
             i.putExtra(EXTRA_ALT_IMAGE_PATH, alt.imagePath);
             i.putExtra(EXTRA_NEG_FROM, alt.negFromMillis);
             i.putExtra(EXTRA_BASE_NEG, alt.baseIsNegative);
+            i.putExtra(EXTRA_POS_SHARE, alt.posShare);
         }
         return PendingIntent.getBroadcast(ctx, id, i, piFlags(flags));
     }

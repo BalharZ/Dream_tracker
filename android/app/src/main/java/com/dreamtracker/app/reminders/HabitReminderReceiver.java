@@ -40,7 +40,8 @@ public class HabitReminderReceiver extends BroadcastReceiver {
                 intent.getStringExtra(HabitReminderScheduler.EXTRA_ALT_IMAGE),
                 intent.getStringExtra(HabitReminderScheduler.EXTRA_ALT_IMAGE_PATH),
                 negFrom,
-                intent.getBooleanExtra(HabitReminderScheduler.EXTRA_BASE_NEG, false))
+                intent.getBooleanExtra(HabitReminderScheduler.EXTRA_BASE_NEG, false),
+                intent.getIntExtra(HabitReminderScheduler.EXTRA_POS_SHARE, -1))
             : null;
 
         // Re-arm the next day's reminder so it repeats daily without the app.
@@ -55,10 +56,9 @@ public class HabitReminderReceiver extends BroadcastReceiver {
         HabitReminderScheduler.scheduleExact(
             context, id, next.getTimeInMillis(), title, body, imageUrl, imagePath, hour, minute, alt);
 
-        // S72: once the habit is neglected, take turns between the positive
-        // and the negative content, day by day.
+        // S72/S80: pick positive or negative for this firing (see Alt.negativeNow).
         final boolean useAlt = alt != null && alt.body != null
-            && HabitReminderScheduler.negativeOn(System.currentTimeMillis(), negFrom) != alt.baseIsNegative;
+            && alt.negativeNow(System.currentTimeMillis()) != alt.baseIsNegative;
         final String showBody = useAlt ? alt.body : body;
         final String showImageUrl = useAlt ? alt.imageUrl : imageUrl;
         final String showImagePath = useAlt ? alt.imagePath : imagePath;

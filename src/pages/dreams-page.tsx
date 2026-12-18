@@ -15,6 +15,10 @@ import { useState } from "react";
 import { usePlan } from "@/hooks/use-plan";
 import { ImageGallery } from "@/components/images/image-gallery";
 import { DreamTile } from "@/components/dreams/dream-showcase";
+import { Slider } from "@/components/ui/slider";
+import { NumberStepper } from "@/components/ui/number-stepper";
+import { MOTIVATION_DEFAULTS, motivationSettings, type MotivationMode } from "@/lib/local-notifications";
+import { cn } from "@/lib/utils";
 
 type Dream = {
   id: number;
@@ -26,6 +30,10 @@ type Dream = {
   // S72: the "opposite of the dream" picture, shown in reminders after a
   // week (month for monthly habits) with no progress. Needs S72 SQL.
   negative_image?: string | null;
+  // S80: reminder mix of positive / negative motivation. Needs S80 SQL.
+  motivation_mode?: string | null;
+  positive_share?: number | null;
+  neglect_days?: number | null;
   progress: number;
   created_at: string;
 };
@@ -83,7 +91,7 @@ export default function DreamsPage() {
               Add Dream
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{selectedDream ? "Edit Dream" : "Add New Dream"}</DialogTitle>
             </DialogHeader>
@@ -119,6 +127,7 @@ export default function DreamsPage() {
 function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; onSuccess: () => void; onDelete?: () => void }) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const settings = motivationSettings(dream);
   const form = useForm({
     defaultValues: {
       name: dream?.name || "",
@@ -126,6 +135,9 @@ function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; on
       positive_motivation: dream?.positive_motivation || "",
       negative_motivation: dream?.negative_motivation || "",
       negative_image: dream?.negative_image || "",
+      motivation_mode: settings.mode as MotivationMode,
+      positive_share: settings.positiveShare,
+      neglect_days: settings.neglectDays as number | string,
     },
   });
 
@@ -135,6 +147,19 @@ function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; on
       // a dream keeps working before the S72 column exists.
       const values = { ...raw };
       if (!values.negative_image && !dream?.negative_image) delete values.negative_image;
+      // S80: same for the motivation settings — send them once the columns
+      // exist (the loaded row has them) or when they differ from the defaults.
+      values.neglect_days = Math.min(90, Math.max(1, Math.round(Number(values.neglect_days) || MOTIVATION_DEFAULTS.neglectDays)));
+      const columnsExist = dream ? "motivation_mode" in dream : false;
+      const isDefault =
+        values.motivation_mode === MOTIVATION_DEFAULTS.mode &&
+        values.positive_share === MOTIVATION_DEFAULTS.positiveShare &&
+        values.neglect_days === MOTIVATION_DEFAULTS.neglectDays;
+      if (!columnsExist && isDefault) {
+        delete values.motivation_mode;
+        delete values.positive_share;
+        delete values.neglect_days;
+      }
       if (dream) {
         const { error } = await supabase.from("dreams").update(values).eq("id", dream.id);
         if (error) throw error;
@@ -150,7 +175,14 @@ function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; on
       onSuccess();
     },
     onError: (error: any) => {
-      toast({ variant: "destructive", title: "Couldn't save the dream", description: error.message });
+      const missing = /motivation_mode|positive_share|neglect_days/.test(error?.message || "");
+      toast({
+        variant: "destructive",
+        title: "Couldn't save the dream",
+        description: missing
+          ? "The database isn't ready for the reminder settings yet (run S80_quit_habits_motivation.sql)."
+          : error.message,
+      });
     },
   });
 
@@ -227,12 +259,14 @@ function AddDreamForm({ dream, onSuccess, onDelete }: { dream?: Dream | null; on
           render={({ field }) => (
             <ImageField
               label="Negative Motivation Image"
-              description="The opposite of your dream. Reminders show it, taking turns with the dream image, when a habit for this dream gets no progress for a week (a month for monthly habits)."
+              description="The opposite of your dream. Reminders show it instead of the dream image whenever they show the negative motivation (see below)."
               value={field.value}
               onChange={field.onChange}
             />
           )}
         />
+
+        <MotivationMixField form={form} />
 
         <div className="flex gap-2">
           <Button
@@ -308,5 +342,97 @@ function ImageField({
 
       <ImageGallery isOpen={isGalleryOpen} setIsOpen={setIsGalleryOpen} onSelect={onChange} />
     </FormItem>
+  );
+}
+
+/**
+ * S80: how reminders for this dream's habits mix the positive and the negative
+ * motivation — on a schedule (negative only after N days without progress) or
+ * at random with a chosen share of positive ones.
+ */
+function MotivationMixField({ form }: { form: any }) {
+  const mode: MotivationMode = form.watch("motivation_mode");
+  const share: number = form.watch("positive_share");
+  const days = form.watch("neglect_days");
+  const hasNegative = !!(form.watch("negative_motivation") || form.watch("negative_image"));
+  const options: { value: MotivationMode; title: string; subtitle: string }[] = [
+    { value: "scheduled", title: "When I slack off", subtitle: "Negative after days without progress" },
+    { value: "random", title: "Random", subtitle: "Mix by a ratio you set" },
+  ];
+  return (
+    <div className="space-y-3 rounded-lg border p-3">
+      <div>
+        <div className="text-sm font-medium">Reminders: positive vs negative</div>
+        <p className="text-xs text-muted-foreground">
+          Each reminder of a habit for this dream shows either the positive motivation with the dream
+          image, or the negative motivation with the negative image.
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={mode === o.value}
+            onClick={() => form.setValue("motivation_mode", o.value, { shouldDirty: true })}
+            className={cn(
+              "rounded-lg border-2 p-2 text-left transition-colors",
+              mode === o.value ? "border-primary bg-primary/5" : "border-muted hover:border-primary/40",
+            )}
+          >
+            <div className="text-sm font-semibold">{o.title}</div>
+            <div className="text-xs text-muted-foreground">{o.subtitle}</div>
+          </button>
+        ))}
+      </div>
+
+      {mode === "random" ? (
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-green-600">Positive {share}%</span>
+            <span className="text-red-600">Negative {100 - share}%</span>
+          </div>
+          <Slider
+            min={0}
+            max={100}
+            step={10}
+            value={[share]}
+            onValueChange={([v]) => form.setValue("positive_share", v, { shouldDirty: true })}
+            aria-label="Share of positive reminders"
+          />
+          <p className="text-xs text-muted-foreground">
+            100% = always positive, 0% = always negative. Each reminder is picked at random.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-sm">
+            <span>Negative after</span>
+            <NumberStepper
+              min={1}
+              max={90}
+              value={days}
+              onChange={(v) => form.setValue("neglect_days", v, { shouldDirty: true })}
+              className="w-36"
+              inputClassName="h-9"
+              aria-label="Days without progress before negative reminders"
+            />
+            <span>days</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Positive while you keep going. When a habit for this dream isn't filled in for{" "}
+            {Number(days) || MOTIVATION_DEFAULTS.neglectDays} days in a row, its reminders turn negative
+            every day until you log it again.
+          </p>
+        </div>
+      )}
+
+      {!hasNegative && (
+        <p className="text-xs text-amber-600">
+          No negative motivation or image yet — until you add one, reminders stay positive.
+        </p>
+      )}
+    </div>
   );
 }

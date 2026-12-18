@@ -27,6 +27,7 @@ import { parseHabitChances, weeklyChanceKey } from "@/lib/habit-chances";
 import { syncHabitReminders } from "@/lib/local-notifications";
 import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
 import { cn } from "@/lib/utils";
+import { dayMet, isQuitHabit, limitLabel, QUIT_COLORS, quitDayState } from "@/lib/habit-direction";
 
 type ProgressMap = Record<number, Record<string, number>>;
 
@@ -195,6 +196,30 @@ function HabitsPage() {
     onSuccess: () => invalidateHabitData(),
   });
 
+  // S80: "not filled in" is not the same as 0 (it matters for quit habits),
+  // so a day's entry can be removed again.
+  const clearProgress = useMutation({
+    mutationFn: async ({ habitId, date }: { habitId: number; date: string }) => {
+      setProgressMap(prev => {
+        const days = { ...(prev[habitId] || {}) };
+        delete days[date];
+        return { ...prev, [habitId]: days };
+      });
+      const { error } = await supabase
+        .from("habit_progress")
+        .delete()
+        .eq("habit_id", habitId)
+        .eq("user_id", user!.id)
+        .eq("date", date);
+      if (error) throw error;
+      await recomputeProgress(user!.id);
+    },
+    onSuccess: () => invalidateHabitData(),
+    onError: (error: Error) => {
+      toast({ variant: "destructive", title: "Couldn't clear the day", description: error.message });
+    },
+  });
+
   const [lastUpdate, setLastUpdate] = useState<{
     habitId: number;
     value: number;
@@ -253,13 +278,17 @@ function HabitsPage() {
     // sub-exercise habits the value is the summed quantity across units (owner
     // #2), which is measured against the same target_value.
     const threshold = target ?? habit.target_value;
+    // S80: a quit habit earns its reward for a finished day within the limit
+    // (yesterday or earlier) — today could still go over.
+    const reached = isQuitHabit(habit)
+      ? dayMet(habit, value) && date < format(new Date(), "yyyy-MM-dd")
+      : threshold > 0 && value >= threshold;
 
     const timeout = setTimeout(async () => {
       // S79: one daily reward per habit and day — ask the server after the
       // save has landed (the claim flips a flag on that day's progress row).
       const eligible =
-        threshold > 0 &&
-        value >= threshold &&
+        reached &&
         (await saved) &&
         (rewards || []).some((r) => parseHabitChances(r.habit_chances)[habitId] !== undefined) &&
         (await claimDailyReward(user!.id, habitId, date));
@@ -392,13 +421,18 @@ function HabitsPage() {
                     <div
                       className="w-14 sm:w-20 px-1 flex items-center justify-center cursor-pointer hover:bg-black/5"
                       style={{ color: habit.color }}
-                      title={`${habit.target_value} ${habit.unit || ""} · ${frequencyLabel(habitFrequency(habit))} — klikni pro úpravu návyku`}
+                      title={
+                        isQuitHabit(habit)
+                          ? `Limit ${limitLabel(habit)} a day — klikni pro úpravu návyku`
+                          : `${habit.target_value} ${habit.unit || ""} · ${frequencyLabel(habitFrequency(habit))} — klikni pro úpravu návyku`
+                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         setHabitToEdit(habit);
                       }}
                     >
                       <span className="text-base font-bold leading-none flex items-center gap-0.5 whitespace-nowrap">
+                        {isQuitHabit(habit) && <span className="text-xs font-semibold">≤</span>}
                         {habit.target_value}
                         {habit.habit_type === "snowball" && (
                           <TrendingUp
@@ -432,7 +466,46 @@ function HabitsPage() {
                   >
                     {daysToShow.map((date, i) => {
                       const dateStr = format(date, "yyyy-MM-dd");
-                      const value = progressMap[habit.id]?.[dateStr] || 0;
+                      const raw = progressMap[habit.id]?.[dateStr];
+                      const value = raw || 0;
+                      const openDialog = () => {
+                        setSelectedHabit(habit);
+                        setSelectedDate(date);
+                        setEditProgressDialogOpen(true);
+                      };
+
+                      // S80 quit habit: green = within the limit, red = over
+                      // it, "–" = not filled in (counts as not done).
+                      if (isQuitHabit(habit)) {
+                        const state = quitDayState(habit, raw);
+                        const color = QUIT_COLORS[state];
+                        return (
+                          <div
+                            key={i}
+                            className="w-14 sm:w-16 flex-shrink-0 px-1 flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+                            onClick={openDialog}
+                          >
+                            <div
+                              className="flex w-full flex-col items-center rounded-md py-0.5"
+                              style={state === "empty" ? undefined : { backgroundColor: `${color}26` }}
+                              title={
+                                state === "ok"
+                                  ? "Within the limit"
+                                  : state === "over"
+                                    ? "Over the limit"
+                                    : "Not filled in — counts as not done"
+                              }
+                            >
+                              <div className="text-base font-medium" style={{ color }}>
+                                {state === "empty" ? "–" : raw}
+                              </div>
+                              <div className="max-w-full truncate text-xs text-gray-500">
+                                {state === "empty" ? " " : habit.unit}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
                       const isTargetMet = value >= habit.target_value;
                       // S55: N× per week/month — a done day is half-coloured
                       // until the period's quota is met, then it all turns full.
@@ -446,11 +519,7 @@ function HabitsPage() {
                         <div
                           key={i}
                           className="w-14 sm:w-16 flex-shrink-0 px-1 flex items-center justify-center cursor-pointer transition-all hover:scale-110"
-                          onClick={() => {
-                            setSelectedHabit(habit);
-                            setSelectedDate(date);
-                            setEditProgressDialogOpen(true);
-                          }}
+                          onClick={openDialog}
                         >
                           <div
                             className="flex w-full flex-col items-center rounded-md py-0.5"
@@ -625,10 +694,14 @@ function HabitsPage() {
           onClose={() => setEditProgressDialogOpen(false)}
           habit={selectedHabit}
           date={selectedDate}
-          initialValue={progressMap[selectedHabit.id]?.[format(selectedDate, "yyyy-MM-dd")] || 0}
+          initialValue={progressMap[selectedHabit.id]?.[format(selectedDate, "yyyy-MM-dd")]}
           onSave={(value, target) => {
             const dateStr = format(selectedDate, "yyyy-MM-dd");
             handleHabitProgress(selectedHabit.id, value, dateStr, target);
+            setEditProgressDialogOpen(false);
+          }}
+          onClear={() => {
+            clearProgress.mutate({ habitId: selectedHabit.id, date: format(selectedDate, "yyyy-MM-dd") });
             setEditProgressDialogOpen(false);
           }}
         />
@@ -644,27 +717,38 @@ function EditProgressDialog({
   date,
   initialValue,
   onSave,
+  onClear,
 }: {
   isOpen: boolean;
   onClose: () => void;
   habit: Habit;
   date: Date;
-  initialValue: number;
+  /** The day's entry; undefined = not filled in. */
+  initialValue: number | undefined;
   onSave: (value: number, target?: number) => void;
+  onClear: () => void;
 }) {
-  const [value, setValue] = useState<number | string>(initialValue > 0 ? initialValue : '');
+  const quit = isQuitHabit(habit);
+  // A quit habit shows a logged 0 as 0 (it's a win, not an empty field).
+  const initial = (v: number | undefined) => (v != null && (v > 0 || quit) ? v : "");
+  const [value, setValue] = useState<number | string>(initial(initialValue));
 
   useEffect(() => {
-    if (initialValue > 0) {
-      setValue(initialValue);
-    } else {
-      setValue('');
-    }
+    setValue(initial(initialValue));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialValue, isOpen]);
 
   const handleSave = () => {
-    onSave(typeof value === "string" ? Number(value) || 0 : value, habit.target_value);
+    // S80: an empty quit-habit field means "not filled in", never 0.
+    if (quit && (value === "" || value == null)) {
+      if (initialValue != null) onClear();
+      else onClose();
+      return;
+    }
+    onSave(typeof value === "string" ? Number(String(value).replace(",", ".")) || 0 : value, habit.target_value);
   };
+  const numeric = value === "" ? undefined : Number(String(value).replace(",", "."));
+  const quitState = quit ? quitDayState(habit, numeric) : null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -681,9 +765,19 @@ function EditProgressDialog({
               {format(date, "EEEE, MMMM d, yyyy")}
             </span>
             <span className="text-sm text-muted-foreground">
-              Target: {habit.target_value} {habit.unit}
+              {quit ? `Limit: ${limitLabel(habit)}` : `Target: ${habit.target_value} ${habit.unit}`}
             </span>
           </div>
+
+          {quit && (
+            <p className="text-sm font-medium" style={{ color: QUIT_COLORS[quitState!] }}>
+              {quitState === "ok"
+                ? "✓ Within the limit"
+                : quitState === "over"
+                  ? "✗ Over the limit"
+                  : "How many for the whole day? Enter 0 if none."}
+            </p>
+          )}
 
           {habit.habit_type === "snowball" && (
             <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -698,6 +792,7 @@ function EditProgressDialog({
               min={0}
               value={value}
               onChange={setValue}
+              placeholder={quit ? "–" : undefined}
               className="flex-1"
               inputClassName="h-12 text-xl"
               buttonClassName="h-12 w-12"
@@ -707,6 +802,11 @@ function EditProgressDialog({
           </div>
 
           <div className="flex justify-end space-x-2 pt-4">
+            {initialValue != null && (
+              <Button variant="ghost" className="mr-auto text-muted-foreground" onClick={onClear}>
+                Clear day
+              </Button>
+            )}
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>

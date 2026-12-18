@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { format, subDays } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";
@@ -19,6 +19,8 @@ import { syncHabitReminders } from "@/lib/local-notifications";
 import { habitFrequency, periodDoneCount, periodStart, weekStart } from "@/lib/frequency";
 import { RewardRoulette } from "@/components/habits/reward-roulette";
 import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
+import { dayMet, isQuitHabit, limitLabel, QUIT_COLORS, quitDayState } from "@/lib/habit-direction";
+import { cn } from "@/lib/utils";
 
 /**
  * Compact "fill today's habits" list for the Dashboard. Writing a value reuses
@@ -116,8 +118,11 @@ export function TodayHabits() {
 
   // S55: N× per week / month habits show how much of the period's quota is
   // done. Fetch from the start of this week or month, whichever is earlier.
+  // S80: also reach back to yesterday, which quit habits fill in afterwards.
   const periodFrom = format(
-    [weekStart(today), periodStart({ kind: "monthly", times: 1 }, today)].reduce((a, b) => (a < b ? a : b)),
+    [weekStart(today), periodStart({ kind: "monthly", times: 1 }, today), subDays(today, 1)].reduce((a, b) =>
+      a < b ? a : b,
+    ),
     "yyyy-MM-dd",
   );
   const { data: periodProgress } = useQuery({
@@ -302,6 +307,21 @@ export function TodayHabits() {
         ) : visibleHabits.length ? (
           <div className="space-y-3">
             {visibleHabits.map((habit) => {
+              if (isQuitHabit(habit)) {
+                return (
+                  <QuitHabitRow
+                    key={habit.id}
+                    habit={habit}
+                    values={periodProgress?.[habit.id] || {}}
+                    todayValue={todayProgress?.[habit.id]}
+                    hasRewards={habitHasRewards(habit.id)}
+                    onReward={() => {
+                      setRouletteHabit(habit);
+                      setShowRoulette(true);
+                    }}
+                  />
+                );
+              }
               const value = values[habit.id] ?? 0;
               const numeric = typeof value === "string" ? Number(value) || 0 : value;
               const done = numeric >= habit.target_value;
@@ -398,5 +418,157 @@ export function TodayHabits() {
         />
       )}
     </Card>
+  );
+}
+
+/**
+ * S80: dashboard row of a habit to quit. A day is judged as a whole, so the
+ * row lets you fill in yesterday (default while yesterday is still empty) or
+ * today's running count. Empty stays empty — only a typed number, or ✓ on an
+ * empty field ("none"), records the day.
+ */
+function QuitHabitRow({
+  habit,
+  values,
+  todayValue,
+  hasRewards,
+  onReward,
+}: {
+  habit: Habit;
+  values: Record<string, number>;
+  todayValue: number | undefined;
+  hasRewards: boolean;
+  onReward: () => void;
+}) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const todayStr = format(new Date(), "yyyy-MM-dd");
+  const yesterdayStr = format(subDays(new Date(), 1), "yyyy-MM-dd");
+  const logged: Record<string, number | undefined> = {
+    [yesterdayStr]: values[yesterdayStr],
+    [todayStr]: todayValue ?? values[todayStr],
+  };
+  const [day, setDay] = useState<string>(logged[yesterdayStr] == null ? yesterdayStr : todayStr);
+  const [draft, setDraft] = useState<number | string>("");
+  const saved = logged[day];
+
+  // Show the saved number of the chosen day (a logged 0 shows as 0).
+  useEffect(() => {
+    setDraft(saved ?? "");
+  }, [day, saved]);
+
+  const save = useMutation({
+    mutationFn: async (value: number) => {
+      const { error } = await supabase
+        .from("habit_progress")
+        .upsert({ habit_id: habit.id, user_id: user!.id, date: day, value }, { onConflict: "habit_id,user_id,date" });
+      if (error) throw error;
+      if (day === todayStr) await supabase.from("habits").update({ current_value: value }).eq("id", habit.id);
+      await recomputeProgress(user!.id);
+      return value;
+    },
+    onSuccess: async (value) => {
+      invalidateHabitData();
+      // A finished day within the limit earns the reward (once per day).
+      if (day < todayStr && dayMet(habit, value) && hasRewards && (await claimDailyReward(user!.id, habit.id, day))) {
+        onReward();
+      }
+    },
+    onError: () =>
+      toast({
+        variant: "destructive",
+        title: "Couldn't save",
+        description: "Your change wasn't saved. Check your connection and try again.",
+      }),
+  });
+
+  const commit = () => {
+    const n = draft === "" ? 0 : Number(String(draft).replace(",", "."));
+    if (!Number.isFinite(n) || n < 0) return;
+    setDraft(n);
+    save.mutate(n);
+  };
+
+  const shown = draft === "" ? undefined : Number(String(draft).replace(",", ".")) || 0;
+  const state = quitDayState(habit, draft === "" ? saved : shown);
+  const isSaved = saved != null && shown === saved;
+  const color = QUIT_COLORS[state];
+
+  return (
+    <div
+      className="rounded-lg p-3 space-y-2"
+      style={{ backgroundColor: `${habit.color}10`, borderLeft: `4px solid ${habit.color}` }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="font-medium text-sm break-words" style={{ color: habit.color }}>
+            🚭 {habit.name}
+          </div>
+          <div className="text-xs text-muted-foreground">Limit: {limitLabel(habit)} a day</div>
+        </div>
+        <div className="flex shrink-0 gap-1" role="radiogroup" aria-label="Which day">
+          {[
+            { key: yesterdayStr, label: "Yesterday" },
+            { key: todayStr, label: "Today" },
+          ].map((d) => {
+            const st = quitDayState(habit, logged[d.key]);
+            return (
+              <button
+                key={d.key}
+                type="button"
+                role="radio"
+                aria-checked={day === d.key}
+                onClick={() => setDay(d.key)}
+                className={cn(
+                  "rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                  day === d.key ? "border-foreground/40 bg-background" : "border-transparent opacity-70",
+                )}
+                style={{ color: QUIT_COLORS[st] }}
+                title={st === "ok" ? "Within the limit" : st === "over" ? "Over the limit" : "Not filled in"}
+              >
+                {st === "ok" ? "✓ " : st === "over" ? "✗ " : ""}
+                {d.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="text-xs font-medium" style={{ color }}>
+        {state === "empty"
+          ? day === yesterdayStr
+            ? "How many yesterday? Not filled in yet — counts as not done."
+            : "How many so far today?"
+          : state === "ok"
+            ? day === todayStr
+              ? "Within the limit so far"
+              : "✓ Within the limit"
+            : "✗ Over the limit"}
+        {!isSaved && draft !== "" && " · not saved yet"}
+      </div>
+      <div className="flex items-center gap-2">
+        <NumberStepper
+          value={draft}
+          onChange={setDraft}
+          onEnter={commit}
+          min={0}
+          placeholder="–"
+          className="flex-1"
+          inputClassName="h-9"
+          aria-label={`${habit.name} ${day === todayStr ? "today" : "yesterday"}`}
+        />
+        <Button
+          size="icon"
+          variant={isSaved ? "default" : "outline"}
+          className="shrink-0"
+          style={isSaved ? { backgroundColor: color } : undefined}
+          onClick={commit}
+          disabled={save.isPending}
+          aria-label={`Save ${habit.name}`}
+          title="Save (empty = none)"
+        >
+          <Check className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
   );
 }

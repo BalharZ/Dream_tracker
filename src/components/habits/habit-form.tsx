@@ -41,7 +41,7 @@ import { conversionFactor, isTimeUnit, sameTimeUnit, timeAltUnit } from "@/lib/u
 import { getChance, getQuantity, makeChanceEntry, parseHabitChances } from "@/lib/habit-chances";
 import { adjustSnowballNow } from "@/lib/snowball";
 import { InfoTip } from "@/components/ui/info-tip";
-import { HabitTypePicker } from "@/components/habits/habit-type-picker";
+import { HabitDirectionPicker, HabitTypePicker } from "@/components/habits/habit-type-picker";
 import {
   isNativeApp,
   ensureNotificationPermission,
@@ -121,6 +121,7 @@ export function HabitForm({
       positive_motivation: habit?.positive_motivation || null as string | null,
       negative_motivation: habit?.negative_motivation || null as string | null,
       habit_type: habit?.habit_type || "standard",
+      direction: (habit?.direction === "quit" ? "quit" : "build") as "build" | "quit",
       base_target: (habit?.base_target ?? 0) as number | string,
       step_value: (habit?.step_value ?? 1) as number | string,
       interval_days: (habit?.interval_days ?? 21) as number | string,
@@ -130,6 +131,8 @@ export function HabitForm({
       notify_time: habit?.notify_time?.slice(0, 5) || "08:00",
     },
   });
+  // S80: "break a habit" — the target is a daily limit.
+  const quitMode = form.watch("direction") === "quit";
 
   useEffect(() => {
     if (habit) {
@@ -144,6 +147,7 @@ export function HabitForm({
         positive_motivation: habit.positive_motivation,
         negative_motivation: habit.negative_motivation,
         habit_type: habit.habit_type || "standard",
+        direction: habit.direction === "quit" ? "quit" : "build",
         base_target: habit.base_target ?? 0,
         step_value: habit.step_value ?? 1,
         interval_days: habit.interval_days ?? 21,
@@ -182,6 +186,7 @@ export function HabitForm({
         positive_motivation: null,
         negative_motivation: null,
         habit_type: "standard",
+        direction: "build",
         base_target: 0,
         step_value: 1,
         interval_days: 21,
@@ -211,11 +216,16 @@ export function HabitForm({
         !habit ||
         !!habit.notify !== !!values.notify ||
         (habit.notify_time?.slice(0, 5) ?? null) !== notifyTime;
+      // S80: quit habits are judged per whole day → always daily. The
+      // direction column is only sent once it matters (quit) or exists
+      // (loaded habit has it), so build habits save before the S80 SQL.
+      const isQuit = values.direction === "quit";
       const basePayload = {
         name: values.name,
         unit: values.unit,
         goal_id: values.goal_id || null,
-        frequency: values.frequency,
+        frequency: isQuit ? "daily" : values.frequency,
+        ...(isQuit || (habit && "direction" in habit) ? { direction: isQuit ? "quit" : "build" } : {}),
         color: values.color,
         image: values.image,
         positive_motivation: values.positive_motivation,
@@ -522,6 +532,30 @@ export function HabitForm({
             >
               <FormField
                 control={form.control}
+                name="direction"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>What kind of habit?</FormLabel>
+                    <HabitDirectionPicker
+                      value={field.value}
+                      onChange={(v) => {
+                        field.onChange(v);
+                        if (v === "quit") form.setValue("frequency", "daily");
+                      }}
+                    />
+                    {field.value === "quit" && (
+                      <p className="text-xs text-muted-foreground">
+                        Set a daily limit just below where you are now (10 cigarettes → limit 9). Log each
+                        day's real number — in the evening, or the next morning for yesterday. At or under
+                        the limit = done (0 is a win); over it, or a day left empty = not done.
+                      </p>
+                    )}
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="goal_id"
                 render={({ field }) => (
                   <FormItem>
@@ -610,6 +644,8 @@ export function HabitForm({
                   // target stays per session.
                   const freq = parseFrequency(field.value);
                   const maxTimes = freq.kind === "monthly" ? MAX_TIMES_PER_MONTH : MAX_TIMES_PER_WEEK;
+                  // S80: quit habits are always judged per day.
+                  if (form.watch("direction") === "quit") return <></>;
                   return (
                     <FormItem>
                       <FormLabel>Frequency</FormLabel>
@@ -673,7 +709,7 @@ export function HabitForm({
                     name="base_target"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Start Target</FormLabel>
+                        <FormLabel>{quitMode ? "Start limit (max per day)" : "Start Target"}</FormLabel>
                         <FormControl>
                           <NumberStepper
                             min={0}
@@ -690,7 +726,7 @@ export function HabitForm({
                     name="target_value"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Target Value</FormLabel>
+                        <FormLabel>{quitMode ? "Daily limit (max)" : "Target Value"}</FormLabel>
                         <FormControl>
                           <NumberStepper
                             min={0}
@@ -741,7 +777,7 @@ export function HabitForm({
                       <FormItem>
                         <FormLabel>Unit</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g. minutes, times" {...field} />
+                          <Input placeholder={quitMode ? "e.g. cigarettes, coffees" : "e.g. minutes, times"} {...field} />
                         </FormControl>
                       </FormItem>
                     );
@@ -758,6 +794,19 @@ export function HabitForm({
                         The target starts at <span className="font-semibold">Start Target</span> and
                         is re-checked every <span className="font-semibold">N days</span> (the interval).
                       </p>
+                      {quitMode ? (
+                        <>
+                          <ul className="list-disc space-y-1 pl-4">
+                            <li>Stay within the limit on at least 80&nbsp;% of the days → the limit goes <span className="font-semibold">down</span> by the step (down to 0).</li>
+                            <li>Less than 50&nbsp;% → the limit goes <span className="font-semibold">up</span> by the step, so it stays reachable.</li>
+                            <li>Anything in between → the limit stays.</li>
+                          </ul>
+                          <p className="text-muted-foreground">
+                            Example: limit 15 cigarettes, step 1, every 7 days. A good week → 14; smoking 20 or
+                            not logging at all → 16. Days you don't fill in count as over the limit.
+                          </p>
+                        </>
+                      ) : (<>
                       <ul className="list-disc space-y-1 pl-4">
                         <li>Hit the target on at least 80&nbsp;% of the days → the target goes <span className="font-semibold">up</span> by the step.</li>
                         <li>Hit it on less than 50&nbsp;% of the days → it goes <span className="font-semibold">down</span> by the step, so the bar stays reachable.</li>
@@ -767,6 +816,7 @@ export function HabitForm({
                         Example: start 10 push-ups, step 2, every 14 days. A good two weeks → 12, a rough two weeks → 8.
                         Days you don't log count as missed. Weekly habits are judged by the total amount.
                       </p>
+                      </>)}
                     </InfoTip>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -806,7 +856,7 @@ export function HabitForm({
                   {habit && habit.habit_type === "snowball" && (
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm">
-                        Current target:{" "}
+                        {quitMode ? "Current limit:" : "Current target:"}{" "}
                         <span className="font-semibold">
                           {habit.target_value} {habit.unit}
                         </span>

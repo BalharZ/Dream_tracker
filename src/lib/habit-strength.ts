@@ -3,6 +3,7 @@ import type { Habit } from "@shared/schema";
 import type { ValuesByDate } from "@/lib/streaks";
 import { dayKey, habitStart } from "@/lib/habit-stats";
 import { habitFrequency, weekStart } from "@/lib/frequency";
+import { dayMet, isQuitHabit } from "@/lib/habit-direction";
 
 /**
  * Habit strength (S53, docs/MONETIZATION.md §3): how automatic a habit has
@@ -43,8 +44,9 @@ export function strengthLevel(score: number): StrengthLevel {
 
 const targetOf = (habit: Habit) => (habit.target_value > 0 ? habit.target_value : 1);
 
-/** Share of the target reached on a day, 0..1. */
-const share = (habit: Habit, value: number | undefined) => Math.min(1, (value || 0) / targetOf(habit));
+/** Share of the target reached on a day, 0..1. Quit habits (S80): all or nothing. */
+const share = (habit: Habit, value: number | undefined) =>
+  isQuitHabit(habit) ? (dayMet(habit, value) ? 1 : 0) : Math.min(1, (value || 0) / targetOf(habit));
 
 export function habitStrength(habit: Habit, values: ValuesByDate, today: Date = new Date()): number {
   const freq = habitFrequency(habit);

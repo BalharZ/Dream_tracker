@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays, format, startOfDay } from "date-fns"
 import { supabase } from "@/lib/supabase";
 import type { Habit } from "@shared/schema";
 import { habitFrequency } from "@/lib/frequency";
+import { dayMet, isQuitHabit } from "@/lib/habit-direction";
 
 /**
  * Snowball habits: target_value holds the current target and is re-evaluated
@@ -13,6 +14,12 @@ import { habitFrequency } from "@/lib/frequency";
  * last_increase_at (falling back to created_at) anchors the schedule, so the
  * evaluation runs lazily whenever habits are loaded — no cron needed.
  * Weekly habits are scored by the summed amount instead of per-day hits.
+ *
+ * S80 quit habits run the snowball in reverse: target_value is the daily
+ * limit, a "hit" is a filled-in day within the limit (an empty day is a miss).
+ * Doing well ("up") lowers the limit by step_value, down to 0; failing or not
+ * filling it in ("down") raises it by step_value, so a limit you keep blowing
+ * (or stop logging) loosens instead of staying out of reach.
  */
 
 export const GROW_RATE = 0.8;
@@ -58,10 +65,15 @@ export function scoreInterval(
   const days = habit.interval_days!;
   let hits = 0;
   let total = 0;
+  const scored = { ...habit, target_value: target };
   for (let i = 0; i < days; i++) {
-    const v = values[format(addDays(start, i), "yyyy-MM-dd")] || 0;
-    total += v;
-    if (v >= target) hits++;
+    const raw = values[format(addDays(start, i), "yyyy-MM-dd")];
+    total += raw || 0;
+    if (dayMet(scored, raw)) hits++;
+  }
+  if (isQuitHabit(habit)) {
+    const rate = hits / days;
+    return rate >= GROW_RATE ? "up" : rate < SHRINK_RATE ? "down" : "hold";
   }
   // Legacy "weekly" = the target is a weekly total; "Nx per week" = N
   // sessions that each meet the target (S55); "Nx per month" = N per ~30 days.
@@ -79,8 +91,17 @@ export function scoreInterval(
   return "hold";
 }
 
-/** Lowest the bar may drop to: one step (never zero or negative). */
-const minTarget = (habit: Habit) => Math.max(habit.step_value || 1, 1);
+/** Lowest the bar may drop to: one step (never zero or negative); a quit limit may reach 0. */
+const minTarget = (habit: Habit) => (isQuitHabit(habit) ? 0 : Math.max(habit.step_value || 1, 1));
+
+/** New target after a verdict: build habits grow on "up", quit limits shrink. */
+function nextTarget(habit: Habit, target: number, verdict: SnowballVerdict): number {
+  if (verdict === "hold") return target;
+  const step = habit.step_value!;
+  const tighter = verdict === "up";
+  const delta = isQuitHabit(habit) ? (tighter ? -step : step) : tighter ? step : -step;
+  return Math.max(minTarget(habit), target + delta);
+}
 
 /**
  * Evaluate all finished intervals and persist the new target. The anchor
@@ -115,9 +136,7 @@ export async function applySnowballGrowth(habits: Habit[]): Promise<boolean> {
     let target = habit.target_value || 0;
     let start = anchorDate(habit);
     for (let i = 0; i < intervals; i++) {
-      const verdict = scoreInterval(habit, target, start, byHabit[habit.id] || {});
-      if (verdict === "up") target += habit.step_value!;
-      if (verdict === "down") target = Math.max(minTarget(habit), target - habit.step_value!);
+      target = nextTarget(habit, target, scoreInterval(habit, target, start, byHabit[habit.id] || {}));
       start = addDays(start, habit.interval_days!);
     }
     return supabase

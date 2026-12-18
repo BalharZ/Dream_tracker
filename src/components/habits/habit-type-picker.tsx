@@ -66,3 +66,49 @@ export function HabitTypePicker({
     </div>
   );
 }
+
+type Direction = "build" | "quit";
+
+const DIRECTIONS: { value: Direction; title: string; subtitle: string; icon: string }[] = [
+  { value: "build", title: "Build a habit", subtitle: "Something I want to do more", icon: "🌱" },
+  { value: "quit", title: "Break a habit", subtitle: "Something I want to get rid of", icon: "🚭" },
+];
+
+/** S80: the first question when adding a habit — build it, or get rid of it. */
+export function HabitDirectionPicker({
+  value,
+  onChange,
+}: {
+  value: Direction;
+  onChange: (value: Direction) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3" role="radiogroup">
+      {DIRECTIONS.map(({ value: v, title, subtitle, icon }) => {
+        const active = value === v;
+        const quit = v === "quit";
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(v)}
+            className={cn(
+              "flex flex-col items-center gap-1 rounded-lg border-2 p-3 text-center transition-colors",
+              active
+                ? quit
+                  ? "border-red-500 bg-red-50 text-red-600 dark:bg-red-950/30"
+                  : "border-primary bg-primary/5 text-primary"
+                : "border-muted text-muted-foreground hover:border-primary/40",
+            )}
+          >
+            <span className="text-2xl leading-none" aria-hidden="true">{icon}</span>
+            <span className="text-sm font-semibold text-foreground">{title}</span>
+            <span className="text-xs">{subtitle}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

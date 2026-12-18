@@ -1,10 +1,11 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { addDays, addMonths, differenceInCalendarDays, format, startOfDay } from "date-fns";
+import { addDays, addMonths, format, startOfDay } from "date-fns";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { supabase } from "@/lib/supabase";
 import type { Habit } from "@shared/schema";
 import { frequencyLabel, habitFrequency } from "@/lib/frequency";
 import { computeStreak } from "@/lib/streaks";
+import { isQuitHabit, limitLabel } from "@/lib/habit-direction";
 
 // Custom native plugin (android/app/.../reminders/HabitReminderPlugin.java).
 // It schedules exact self-repeating alarms and, at fire time, posts a
@@ -27,6 +28,11 @@ type NativeReminder = {
   altImageUrl?: string;
   negFromMillis?: number;
   baseIsNegative?: boolean;
+  // S80 (APK 1.0.81+): share of positive reminders, 0–100, once negFromMillis
+  // has passed. 0 = always negative (scheduled mode after neglect); random
+  // mode sends negFromMillis = 1 and the dream's share. Older receivers ignore
+  // it and keep alternating day by day.
+  posShare?: number;
 };
 interface HabitReminderPlugin {
   schedule(options: { notifications: NativeReminder[] }): Promise<void>;
@@ -144,48 +150,90 @@ type HabitContent = {
   // neglected (null = never, e.g. nothing negative to show).
   negativeImage: string | null;
   negativeFrom: Date | null;
+  // S80: the dream's motivation settings (defaults for habits without one).
+  mode: MotivationMode;
+  positiveShare: number;
+  neglectDays: number;
 };
+
+/* ------------------------------------------- S80: motivation settings */
+
+export type MotivationMode = "scheduled" | "random";
+export const MOTIVATION_DEFAULTS = { mode: "scheduled" as MotivationMode, positiveShare: 70, neglectDays: 7 };
+
+/** A dream's motivation settings, falling back to the defaults (DB before S80). */
+export function motivationSettings(dream?: {
+  motivation_mode?: string | null;
+  positive_share?: number | null;
+  neglect_days?: number | null;
+} | null) {
+  const share = dream?.positive_share;
+  const days = dream?.neglect_days;
+  return {
+    mode: (dream?.motivation_mode === "random" ? "random" : "scheduled") as MotivationMode,
+    positiveShare: share != null && share >= 0 && share <= 100 ? Math.round(share) : MOTIVATION_DEFAULTS.positiveShare,
+    neglectDays: days != null && days >= 1 ? Math.round(days) : MOTIVATION_DEFAULTS.neglectDays,
+  };
+}
 
 /* ------------------------------------------- S72: negative motivation */
 
-// A habit with no progress at all for a whole week (a month for monthly
-// habits) gets the negative motivation — taking turns day by day with the
-// positive one, so a long break doesn't mean the same grim picture every day.
-const NEGLECT_LOOKBACK_DAYS = 62;
+// Which motivation a reminder shows is set per dream (S80):
+//  - "scheduled" (default): positive while the habit is being done; once a
+//    habit of the dream gets no entry for neglect_days days (at least a month
+//    for monthly habits), the negative one every day until something is
+//    logged again.
+//  - "random": each reminder is positive with positive_share % probability,
+//    otherwise negative (100 = always positive, 0 = always negative).
+// Without any negative text or picture on the dream, reminders stay positive.
+const NEGLECT_LOOKBACK_DAYS = 120;
 
 /** First moment the habit counts as neglected if nothing is logged after `lastActive`. */
-export function neglectStart(habit: Pick<Habit, "frequency">, lastActive: Date): Date {
+export function neglectStart(habit: Pick<Habit, "frequency">, lastActive: Date, neglectDays = 7): Date {
   const day = startOfDay(lastActive);
-  const grace = habitFrequency(habit).kind === "monthly" ? addMonths(day, 1) : addDays(day, 7);
+  const byDays = addDays(day, neglectDays);
+  const monthly = addMonths(day, 1);
+  const grace = habitFrequency(habit).kind === "monthly" && monthly > byDays ? monthly : byDays;
   return addDays(grace, 1);
 }
 
-/** Negative on the first neglected day, then every other day. */
-export function negativeOn(day: Date, negativeFrom: Date | null): boolean {
-  if (!negativeFrom || day < negativeFrom) return false;
-  return differenceInCalendarDays(day, negativeFrom) % 2 === 0;
+/** Should the reminder on `day` be the negative one? (Random mode rolls the dice.) */
+export function negativeOn(day: Date, content: Pick<HabitContent, "negativeFrom" | "mode" | "positiveShare">): boolean {
+  if (!content.negativeFrom || day < content.negativeFrom) return false;
+  if (content.mode === "random") return Math.random() * 100 >= content.positiveShare;
+  return true;
 }
 
 function negativeBody(content: HabitContent, habit: Habit): string {
-  const period = habitFrequency(habit).kind === "monthly" ? "a month" : "a week";
-  return [
-    `⚠️ ${content.negative || "Your dream is slipping away."}`,
-    `Nothing done for ${period}. One small step today turns it around.`,
-  ].join("\n");
+  const lines = [`⚠️ ${content.negative || "Your dream is slipping away."}`];
+  if (content.mode === "scheduled") {
+    const period =
+      habitFrequency(habit).kind === "monthly" && content.neglectDays < 31
+        ? "a month"
+        : `${content.neglectDays} day${content.neglectDays === 1 ? "" : "s"}`;
+    lines.push(`Nothing logged for ${period}. One small step today turns it around.`);
+  }
+  return lines.join("\n");
 }
 
-/** Day of the last logged progress per habit (value > 0), from the last ~2 months. */
+/**
+ * Day of the last logged progress per habit, from the last few months. A
+ * build habit needs a value > 0; for a quit habit (S80) any filled-in day
+ * counts — logging "0 cigarettes" is exactly what we want to see.
+ */
 async function lastActiveDays(habits: Habit[]): Promise<Map<number, Date>> {
   const map = new Map<number, Date>();
   if (habits.length === 0) return map;
   const since = format(addDays(new Date(), -NEGLECT_LOOKBACK_DAYS), "yyyy-MM-dd");
+  const quit = new Set(habits.filter(isQuitHabit).map((h) => h.id));
   const { data } = await supabase
     .from("habit_progress")
     .select("habit_id, date, value")
     .in("habit_id", habits.map((h) => h.id))
-    .gt("value", 0)
+    .gte("value", 0)
     .gte("date", since);
   for (const p of data || []) {
+    if (!(p.value > 0) && !quit.has(p.habit_id)) continue;
     const d = new Date(`${p.date}T00:00:00`);
     const prev = map.get(p.habit_id);
     if (!prev || d > prev) map.set(p.habit_id, d);
@@ -193,15 +241,11 @@ async function lastActiveDays(habits: Habit[]): Promise<Map<number, Date>> {
   return map;
 }
 
+/** S80: the positive reminder shows only the positive motivation (the negative one has its own turn). */
 function notificationBody(content: HabitContent | undefined): string {
-  const lines = [
-    content?.positive ? `✨ ${content.positive}` : null,
-    content?.negative ? `⚠️ ${content.negative}` : null,
-  ].filter(Boolean) as string[];
-  if (lines.length === 0 && content?.dreamName) {
-    lines.push(`Keep working towards: ${content.dreamName}`);
-  }
-  return lines.join("\n") || "Time to work on your habit.";
+  if (content?.positive) return `✨ ${content.positive}`;
+  if (content?.dreamName) return `✨ Keep working towards: ${content.dreamName}`;
+  return "Time to work on your habit.";
 }
 
 /**
@@ -232,6 +276,9 @@ async function resolveContent(habits: Habit[]): Promise<Map<number, HabitContent
       positive_motivation: string | null;
       negative_motivation: string | null;
       negative_image?: string | null;
+      motivation_mode?: string | null;
+      positive_share?: number | null;
+      neglect_days?: number | null;
     }
   >();
   if (dreamIds.length) {
@@ -247,17 +294,25 @@ async function resolveContent(habits: Habit[]): Promise<Map<number, HabitContent
     const dream = goal ? dreamById.get(goal.dream_id) : undefined;
     const negative = dream?.negative_motivation || h.negative_motivation;
     const negativeImage = dream?.negative_image || null;
+    const settings = motivationSettings(dream);
     // A brand-new habit isn't neglected: count from its creation at the latest.
     const created = new Date(h.created_at);
     const active = lastActive.get(h.id);
     const since = active && active > created ? active : created;
+    const hasNegative = !!(negative || negativeImage);
     map.set(h.id, {
       positive: dream?.positive_motivation || h.positive_motivation,
       negative,
       dreamName: dream?.name ?? null,
       image: dream?.image || h.image || null,
       negativeImage,
-      negativeFrom: negative || negativeImage ? neglectStart(h, since) : null,
+      // Random mode: negative may come any day (epoch = "already eligible").
+      negativeFrom: !hasNegative
+        ? null
+        : settings.mode === "random"
+          ? new Date(1)
+          : neglectStart(h, since, settings.neglectDays),
+      ...settings,
     });
   }
   return map;
@@ -269,6 +324,8 @@ async function resolveContent(habits: Habit[]): Promise<Map<number, HabitContent
  * every sync (each app start), so the amount follows the current target.
  */
 export function reminderTitle(habit: Habit): string {
+  // S80: a quit habit reminds you of the limit and to log the (previous) day.
+  if (isQuitHabit(habit)) return `⏰ ${habit.name} — limit ${limitLabel(habit)}`;
   const amount = habit.target_value > 0 ? `${habit.target_value} ${habit.unit || ""}`.trim() : "";
   const freq = habitFrequency(habit);
   const quota = freq.kind !== "daily" ? ` · ${frequencyLabel(freq)}` : "";
@@ -289,7 +346,7 @@ function buildHabitNotifications(habit: Habit, content: HabitContent | undefined
     at.setDate(at.getDate() + i);
     if (at.getTime() <= now) continue; // today's slot already passed
     const body =
-      content && negativeOn(at, content.negativeFrom) ? negativeBody(content, habit) : notificationBody(content);
+      content && negativeOn(at, content) ? negativeBody(content, habit) : notificationBody(content);
     notifications.push({
       id: base + i,
       title,
@@ -324,7 +381,7 @@ async function scheduleOne(habit: Habit, content: HabitContent | undefined): Pro
       content && negativeFrom
         ? { body: negativeBody(content, habit), imageUrl: content.negativeImage || content.image || "" }
         : null;
-    const baseIsNegative = !!negative && negativeOn(at, negativeFrom);
+    const baseIsNegative = !!negative && !!content && negativeOn(at, content);
     const [base, alt] = baseIsNegative ? [negative!, positive] : [positive, negative];
     try {
       await HabitReminder.schedule({
@@ -343,6 +400,7 @@ async function scheduleOne(habit: Habit, content: HabitContent | undefined): Pro
                 altImageUrl: alt.imageUrl,
                 negFromMillis: negativeFrom.getTime(),
                 baseIsNegative,
+                posShare: content!.mode === "random" ? content!.positiveShare : 0,
               }),
           },
         ],
@@ -478,6 +536,7 @@ async function syncStreakSavers(habits: Habit[]): Promise<void> {
   const notifications = [];
   for (const h of daily) {
     const values = byHabit[h.id] || {};
+    if (isQuitHabit(h)) continue; // a limit can't be "saved" by doing more tonight
     const target = h.target_value > 0 ? h.target_value : 1;
     if ((values[localDayKey(new Date())] || 0) >= target) continue; // done today
     const streak = computeStreak(h, values);

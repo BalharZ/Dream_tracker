@@ -7,6 +7,13 @@ export type Dream = {
   negative_motivation: string | null;
   // S72: "opposite of the dream" image for reminders after a missed period.
   negative_image: string | null;
+  // S80: how reminders mix the positive and negative motivation.
+  // "scheduled" = negative only after neglect_days without progress on a
+  // habit of the dream; "random" = positive_share % positive, rest negative.
+  // Optional: the columns only exist after S80_quit_habits_motivation.sql.
+  motivation_mode?: "scheduled" | "random" | null;
+  positive_share?: number | null;
+  neglect_days?: number | null;
   progress: number;
   is_demo: boolean;
   created_at: string;
@@ -45,6 +52,10 @@ export type Habit = {
   // target and grows by step_value every interval_days, starting from
   // base_target. last_increase_at anchors the next scheduled increase.
   habit_type: "standard" | "snowball";
+  // S80: "build" = a habit to build (target), "quit" = a habit to get rid of
+  // (target_value is the daily limit). See src/lib/habit-direction.ts.
+  // Optional: the column only exists after S80_quit_habits_motivation.sql.
+  direction?: "build" | "quit" | null;
   base_target: number | null;
   step_value: number | null;
   interval_days: number | null;

@@ -1,5 +1,6 @@
 import { addDays, format, startOfDay } from "date-fns";
 import type { Habit } from "@shared/schema";
+import { dayMet } from "@/lib/habit-direction";
 
 /**
  * Habit frequency, parsed from `habits.frequency`. Stored as plain text so
@@ -67,19 +68,18 @@ export function periodEnd(f: PeriodFrequency, d: Date): Date {
  * target. `override` lets a caller count a value that is being saved right now.
  */
 export function periodDoneCount(
-  habit: Pick<Habit, "target_value">,
+  habit: Pick<Habit, "target_value" | "direction">,
   f: PeriodFrequency,
   values: Record<string, number>,
   date: Date,
   override?: { date: string; value: number },
 ): number {
-  const target = habit.target_value > 0 ? habit.target_value : 1;
   const end = periodEnd(f, date);
   let n = 0;
   for (let d = periodStart(f, date); d <= end; d = addDays(d, 1)) {
     const key = format(d, "yyyy-MM-dd");
-    const v = override && override.date === key ? override.value : values[key] || 0;
-    if (v >= target) n++;
+    const v = override && override.date === key ? override.value : values[key];
+    if (dayMet(habit, v)) n++;
   }
   return n;
 }

@@ -1,6 +1,7 @@
 import { addDays, format, startOfDay } from "date-fns";
 import type { Habit } from "@shared/schema";
 import { habitFrequency, weekStart } from "@/lib/frequency";
+import { dayMet } from "@/lib/habit-direction";
 
 /**
  * S61b: the weekly review (Pro). On Sunday it covers the current week so far,
@@ -42,14 +43,13 @@ export function computeWeekReview(
     const freq = habitFrequency(habit);
     if (freq.kind === "monthly") continue;
     const created = startOfDay(new Date(habit.created_at));
-    const target = habit.target_value > 0 ? habit.target_value : 1;
     const values = valuesByHabit[habit.id] || {};
     let done = 0;
     let days = 0;
     for (let d = week.from; d <= week.to; d = addDays(d, 1)) {
       if (d < created) continue;
       days++;
-      if ((values[format(d, "yyyy-MM-dd")] || 0) >= target) done++;
+      if (dayMet(habit, values[format(d, "yyyy-MM-dd")])) done++;
     }
     if (days === 0) continue; // habit created after the week
     // Daily: every day the habit existed. N× per week: the quota, scaled down

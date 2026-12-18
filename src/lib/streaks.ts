@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import type { Habit } from "@shared/schema";
+import { dayMet } from "@/lib/habit-direction";
 
 /**
  * Daily streaks, computed purely from habit_progress rows. (The old binary
@@ -9,11 +10,6 @@ import type { Habit } from "@shared/schema";
 
 /** Day's values for one habit keyed by "yyyy-MM-dd". */
 export type ValuesByDate = Record<string, number>;
-
-function dayMet(habit: Habit, value: number): boolean {
-  const target = habit.target_value > 0 ? habit.target_value : 1;
-  return value >= target;
-}
 
 /**
  * Number of consecutive days (ending today, or yesterday when today is not
@@ -27,13 +23,14 @@ export function computeStreak(
 ): number {
   const d = new Date(today);
   d.setHours(0, 0, 0, 0);
-  if (!dayMet(habit, valuesByDate[format(d, "yyyy-MM-dd")] || 0)) {
+  // S80: raw values — for a quit habit an empty day is not the same as 0.
+  if (!dayMet(habit, valuesByDate[format(d, "yyyy-MM-dd")])) {
     d.setDate(d.getDate() - 1);
   }
   let streak = 0;
   // Hard cap (10 years of days) so a malformed map can never loop forever.
   for (let i = 0; i < 3650; i++) {
-    if (!dayMet(habit, valuesByDate[format(d, "yyyy-MM-dd")] || 0)) break;
+    if (!dayMet(habit, valuesByDate[format(d, "yyyy-MM-dd")])) break;
     streak++;
     d.setDate(d.getDate() - 1);
   }

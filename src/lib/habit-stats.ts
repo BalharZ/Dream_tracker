@@ -1,6 +1,7 @@
 import { addDays, differenceInCalendarDays, format, startOfDay, subDays } from "date-fns";
 import type { Habit } from "@shared/schema";
 import type { ValuesByDate } from "@/lib/streaks";
+import { dayMet, isQuitHabit } from "@/lib/habit-direction";
 
 /**
  * Pure statistics over a habit's habit_progress values (keyed "yyyy-MM-dd").
@@ -13,12 +14,13 @@ export type DayState = "done" | "partial" | "missed" | "none";
 
 export const dayKey = (d: Date) => format(d, "yyyy-MM-dd");
 
-const targetOf = (habit: Habit) => (habit.target_value > 0 ? habit.target_value : 1);
-
+/**
+ * S80 quit habits: within the limit = done, over it or not filled in = missed
+ * (pass the raw value — undefined means the day is empty).
+ */
 export function dayState(habit: Habit, value: number | undefined): DayState {
-  const v = value || 0;
-  if (v >= targetOf(habit)) return "done";
-  if (v > 0) return "partial";
+  if (dayMet(habit, value)) return "done";
+  if (!isQuitHabit(habit) && (value || 0) > 0) return "partial";
   return "missed";
 }
 
@@ -37,7 +39,8 @@ function countedDays(habit: Habit, values: ValuesByDate, from: Date, to: Date): 
   const start = habitStart(habit, values);
   const days: Date[] = [];
   for (let d = from < start ? start : from; d <= to; d = addDays(d, 1)) {
-    if (differenceInCalendarDays(d, today) === 0 && dayState(habit, values[dayKey(d)]) !== "done") continue;
+    // Today counts once done; a quit habit's today is never over yet.
+    if (differenceInCalendarDays(d, today) === 0 && (isQuitHabit(habit) || dayState(habit, values[dayKey(d)]) !== "done")) continue;
     if (d > today) break;
     days.push(d);
   }
@@ -100,13 +103,16 @@ export type ChartPoint = { label: string; value: number; done: number };
 export function series(habit: Habit, values: ValuesByDate, days: number): ChartPoint[] {
   const today = startOfDay(new Date());
   const from = subDays(today, days - 1);
-  const daily: { d: Date; v: number }[] = [];
-  for (let d = from; d <= today; d = addDays(d, 1)) daily.push({ d, v: values[dayKey(d)] || 0 });
+  const daily: { d: Date; v: number; raw: number | undefined }[] = [];
+  for (let d = from; d <= today; d = addDays(d, 1)) {
+    const raw = values[dayKey(d)];
+    daily.push({ d, v: raw || 0, raw });
+  }
   if (days <= 90) {
-    return daily.map(({ d, v }) => ({
+    return daily.map(({ d, v, raw }) => ({
       label: format(d, "d MMM"),
       value: v,
-      done: dayState(habit, v) === "done" ? 1 : 0,
+      done: dayState(habit, raw) === "done" ? 1 : 0,
     }));
   }
   const out: ChartPoint[] = [];
@@ -116,7 +122,7 @@ export function series(habit: Habit, values: ValuesByDate, days: number): ChartP
     out.push({
       label: format(week[0].d, "d MMM"),
       value: Math.round((sum / week.length) * 10) / 10,
-      done: week.filter((w) => dayState(habit, w.v) === "done").length,
+      done: week.filter((w) => dayState(habit, w.raw) === "done").length,
     });
   }
   return out;
@@ -147,8 +153,9 @@ export function yearGrid(habit: Habit, values: ValuesByDate) {
     const col = [];
     for (let i = 0; i < 7; i++) {
       const date = addDays(firstMonday, w * 7 + i);
-      const value = values[dayKey(date)] || 0;
-      const state: DayState = date > today || date < start ? "none" : dayState(habit, value);
+      const raw = values[dayKey(date)];
+      const value = raw || 0;
+      const state: DayState = date > today || date < start ? "none" : dayState(habit, raw);
       col.push({ date, state, value });
     }
     weeks.push(col);
