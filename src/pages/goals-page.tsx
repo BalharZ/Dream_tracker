@@ -25,6 +25,8 @@ import { useForm } from "react-hook-form";
 import { supabase } from "@/lib/supabase";
 import { queryClient } from "@/lib/queryClient";
 import { recomputeProgress } from "@/lib/progress";
+import { formatPercent } from "@/lib/units";
+import { UnitPicker } from "@/components/units/unit-picker";
 import { Progress } from "@/components/ui/progress";
 import { Plus, Loader2, ChevronRight, Trash2, Pencil } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
@@ -66,7 +68,7 @@ function GoalCard({ goal, dream, subgoals, onEdit, onDelete }: {
         )}
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span>Progress</span><span>{Math.round(goal.progress)}%</span>
+            <span>Progress</span><span>{formatPercent(goal.progress)}%</span>
           </div>
           <Progress value={goal.progress} />
         </div>
@@ -86,7 +88,7 @@ function GoalCard({ goal, dream, subgoals, onEdit, onDelete }: {
                 </div>
                 <div className="flex justify-between pl-4">
                   <span>Target: {subgoal.final_count} {subgoal.unit}</span>
-                  <span>Progress: {Math.round(subgoal.progress)}%</span>
+                  <span>Progress: {formatPercent(subgoal.progress)}%</span>
                 </div>
               </div>
             ))}
@@ -338,10 +340,14 @@ function AddGoalForm({ dreams, goals, goal, onSuccess }: {
               </FormControl></FormItem>
             )} />
           )}
-          <FormField control={form.control} name="unit" render={({ field }) => (
-            <FormItem><FormLabel>Unit</FormLabel><FormControl><Input placeholder="e.g. kg, books, days" {...field} /></FormControl></FormItem>
-          )} />
         </div>
+        <FormField control={form.control} name="unit" render={({ field }) => (
+          <FormItem>
+            <FormLabel>Unit</FormLabel>
+            <UnitPicker value={field.value || ""} onChange={field.onChange} countPlaceholder="e.g. books, days, push-ups" />
+            <p className="text-xs text-muted-foreground">Habits linked to this goal can use any unit of the same kind (e.g. minutes for a goal in hours) — it's converted automatically.</p>
+          </FormItem>
+        )} />
 
         <div className="border rounded-md p-4 space-y-1 mt-4">
           <h3 className="text-sm font-medium mb-2">Subgoals</h3>

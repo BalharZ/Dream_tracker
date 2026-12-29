@@ -100,13 +100,11 @@ export async function recomputeProgress(userId: string): Promise<void> {
     rootGoalsByDream.set(g.dream_id, list);
   }
 
-  // Persist goal progress changes.
-  const sameRounded = (a: number, b: number) => Math.round(a) === Math.round(b);
+  // Persist goal progress changes. Progress is kept to 2 decimals so a goal
+  // of 1000 h shows 0.09 % after 55 minutes instead of a flat 0 %.
   const goalWrites = goals
-    .filter((g) => !sameRounded(goalProgress.get(g.id) ?? 0, g.progress ?? 0))
-    .map((g) =>
-      supabase.from("goals").update({ progress: Math.round(goalProgress.get(g.id) ?? 0) }).eq("id", g.id),
-    );
+    .filter((g) => !sameStored(goalProgress.get(g.id) ?? 0, g.progress ?? 0))
+    .map((g) => writeProgress("goals", g.id, goalProgress.get(g.id) ?? 0));
 
   // Persist dream progress changes.
   const dreamWrites = dreams
@@ -115,10 +113,35 @@ export async function recomputeProgress(userId: string): Promise<void> {
       const value = roots.length > 0
         ? clampPct(roots.reduce((acc, g) => acc + (goalProgress.get(g.id) ?? 0), 0) / roots.length)
         : 0;
-      return { id: d.id, value: Math.round(value), prev: d.progress ?? 0 };
+      return { id: d.id, value, prev: d.progress ?? 0 };
     })
-    .filter((d) => !sameRounded(d.value, d.prev))
-    .map((d) => supabase.from("dreams").update({ progress: d.value }).eq("id", d.id));
+    .filter((d) => !sameStored(d.value, d.prev))
+    .map((d) => writeProgress("dreams", d.id, d.value));
 
   await Promise.all([...goalWrites, ...dreamWrites]);
+}
+
+/* ------------------------------------------- decimal progress (S81) */
+
+// goals.progress / dreams.progress become numeric with
+// supabase/sql/S81_decimal_progress.sql. Until that runs the columns are
+// integers and Postgres rejects 0.09 (22P02): then fall back to whole
+// numbers for the rest of the session, exactly as before.
+let decimalColumns = true;
+
+const toStored = (n: number) => (decimalColumns ? Math.round(n * 100) / 100 : Math.round(n));
+const sameStored = (a: number, b: number) => toStored(a) === toStored(Number(b) || 0);
+
+async function writeProgress(table: "goals" | "dreams", id: number, value: number): Promise<void> {
+  if (decimalColumns) {
+    const { error } = await supabase.from(table).update({ progress: toStored(value) }).eq("id", id);
+    if (!error) return;
+    if (error.code !== "22P02") {
+      console.error(`Saving ${table} progress failed:`, error);
+      return;
+    }
+    decimalColumns = false;
+  }
+  const { error } = await supabase.from(table).update({ progress: Math.round(value) }).eq("id", id);
+  if (error) console.error(`Saving ${table} progress failed:`, error);
 }

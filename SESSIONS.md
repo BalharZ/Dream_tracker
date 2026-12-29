@@ -31,6 +31,11 @@
    - Nativně: `posShare` v `HabitReminderScheduler.Alt.negativeNow()` (APK **1.0.81**). Starší APK dál střídá ob den.
    - *Majitel:* spustit `supabase/sql/S80_quit_habits_motivation.sql` (bez něj nejde uložit negativní zvyk ani nové nastavení snu; zbytek běží). Nainstalovat APK 1.0.81.
    - *Ověřeno:* `tsc`, `vite build`, náhled 375 px (výběr typu zvyku, řádek negativního zvyku včera/dnes, nastavení snu Random/When I slack off), bez chyb v konzoli. Ukládání do DB a notifikace na telefonu neověřeno.
+9. **S81 Notifikace smazaných zvyků + jednotky podle míry + procenta s desetinami** — kód ✅ 2026-12-29, APK **1.0.82**.
+   - **Notifikace:** smazání zvyku v seznamu i archivace ruší nativní alarm. Každá synchronizace ruší alarmy zvyků, které už neexistují, jsou archivované nebo nemají připomínku (`cancelOrphanNativeReminders`). První běh jednou projde id 1…max+300 a uklidí staré zapomenuté alarmy.
+   - **Jednotky** (`src/lib/units.ts`, `src/components/units/unit-picker.tsx`): cíl i zvyk bez cíle vybírá míru *Time* (s/min/h), *Distance* (m/km/mi), *Weight* (g/kg/lb), *Volume* (ml/l), *Money* (měna podle regionu telefonu první; $ € £ ¥ ₹ CHF Kč zł kr Ft R$, nepřevádí se) a *Count* (volný text). Zvyk napojený na cíl nabízí jen jednotky téže míry a převádí se (cíl v h, zvyk v min). U počtu a peněz musí sedět jednotka cíle. Negativní zvyky mají volný text. Jednotka je dál text v DB (bez SQL), staré zápisy („hodin“, „kila“…) se poznají.
+   - **Procenta:** pokrok cílů a snů se ukládá na 2 desetinná místa, zobrazuje se `formatPercent` (0,09 % / 3,5 % / 42 %, 100 % až po splnění). Potřebuje `supabase/sql/S81_decimal_progress.sql` (sloupce `progress` → `numeric(7,2)`); bez něj appka zapisuje celá čísla jako dřív (chyba 22P02 → záloha).
+   - *Ověřeno:* `tsc`, `vite build`, převody jednotek a formát procent skriptem, `assembleLiveDebug`. Formuláře v přihlášené appce a notifikace na telefonu neověřeny.
 
 Odloženo: Coach + AI (S64/S65) — kód je v `main`, vypnutý přes `FEATURES.coach`.
 

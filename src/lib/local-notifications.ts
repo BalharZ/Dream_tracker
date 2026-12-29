@@ -384,6 +384,7 @@ async function scheduleOne(habit: Habit, content: HabitContent | undefined): Pro
     const baseIsNegative = !!negative && !!content && negativeOn(at, content);
     const [base, alt] = baseIsNegative ? [negative!, positive] : [positive, negative];
     try {
+      rememberNativeId(habit.id);
       await HabitReminder.schedule({
         notifications: [
           {
@@ -488,6 +489,8 @@ export async function syncHabitReminders(
       await LocalNotifications.cancel({ notifications: stale.map((id) => ({ id })) });
     }
 
+    await cancelOrphanNativeReminders(habits, wanted);
+
     // Re-lay the rolling buffer for every habit that wants reminders. Resolve
     // the dream motivation for all of them in one batch first.
     if (await ensureNotificationPermission()) {
@@ -501,6 +504,52 @@ export async function syncHabitReminders(
     }
   } catch (err) {
     console.error("Syncing local notifications failed:", err);
+  }
+}
+
+/* ----------------------------------------- orphaned native alarms (S81) */
+
+// The native alarm of a habit re-arms itself every day, so a habit deleted
+// (or archived) without cancelling it kept reminding forever. Every habit id
+// handed to the native plugin is remembered here; each sync cancels the ones
+// no current habit wants. The first run after this fix also sweeps ids 1..N
+// once, to catch alarms left behind before ids were remembered.
+const NATIVE_IDS_KEY = "nativeReminderIds";
+const SWEEP_KEY = "nativeReminderSweep.v1";
+const SWEEP_MARGIN = 300;
+
+function readNativeIds(): Set<number> {
+  try {
+    return new Set((JSON.parse(localStorage.getItem(NATIVE_IDS_KEY) || "[]") as number[]).filter(Number.isFinite));
+  } catch {
+    return new Set();
+  }
+}
+
+function rememberNativeId(id: number): void {
+  const ids = readNativeIds();
+  if (ids.has(id)) return;
+  ids.add(id);
+  localStorage.setItem(NATIVE_IDS_KEY, JSON.stringify(Array.from(ids)));
+}
+
+async function cancelOrphanNativeReminders(habits: Habit[], wanted: Set<number>): Promise<void> {
+  if (!useNativeReminder()) return;
+  // Native alarms use the habit id itself (wanted holds the rolling-buffer ids).
+  const keep = new Set(habits.filter((h) => wanted.has(h.id * 100)).map((h) => h.id));
+  const known = readNativeIds();
+  const candidates = new Set(known);
+  if (!localStorage.getItem(SWEEP_KEY)) {
+    const maxId = habits.reduce((m, h) => Math.max(m, h.id), 0);
+    for (let id = 1; id <= maxId + SWEEP_MARGIN; id++) candidates.add(id);
+  }
+  const orphans = Array.from(candidates).filter((id) => !keep.has(id));
+  try {
+    if (orphans.length) await HabitReminder.cancel({ ids: orphans });
+    localStorage.setItem(SWEEP_KEY, "1");
+    localStorage.setItem(NATIVE_IDS_KEY, JSON.stringify(Array.from(known).filter((id) => keep.has(id))));
+  } catch (err) {
+    console.error("Cancelling orphaned native reminders failed:", err);
   }
 }
 

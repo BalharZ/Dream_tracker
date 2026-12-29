@@ -37,7 +37,8 @@ import {
 } from "@/components/ui/select";
 import { Archive, Bell, Edit, Gift, Loader2, PlusCircle, X, Image as ImageIcon } from "lucide-react";
 import { ImageGallery } from "@/components/images/image-gallery";
-import { conversionFactor, isTimeUnit, sameTimeUnit, timeAltUnit } from "@/lib/units";
+import { canonicalUnit } from "@/lib/units";
+import { HabitGoalUnitPicker, UnitPicker } from "@/components/units/unit-picker";
 import { getChance, getQuantity, makeChanceEntry, parseHabitChances } from "@/lib/habit-chances";
 import { adjustSnowballNow } from "@/lib/snowball";
 import { InfoTip } from "@/components/ui/info-tip";
@@ -569,7 +570,7 @@ export function HabitForm({
                           field.onChange(goalId);
                           // Inherit the unit from the selected goal.
                           const selected = goals?.find((g) => g.id === goalId);
-                          if (selected?.unit) form.setValue("unit", selected.unit);
+                          if (selected?.unit) form.setValue("unit", canonicalUnit(selected.unit));
                         }
                       }}
                       value={field.value?.toString() || "no-goal"}
@@ -745,40 +746,36 @@ export function HabitForm({
                   render={({ field }) => {
                     const selectedGoal = goals?.find((g) => g.id === form.watch("goal_id"));
                     const goalUnit = selectedGoal?.unit;
-                    // Time-unit goal (hours/minutes): offer a toggle between the
-                    // goal's unit and the complementary one instead of free text.
-                    if (goalUnit && isTimeUnit(goalUnit)) {
-                      const altUnit = timeAltUnit(goalUnit)!;
+                    // Quit habits (cigarettes, coffees…) count days within the
+                    // limit towards a goal, so their unit stays free text.
+                    if (quitMode) {
                       return (
-                        <FormItem>
+                        <FormItem className="sm:col-span-2">
                           <FormLabel>Unit</FormLabel>
-                          <div className="flex gap-2">
-                            {[goalUnit, altUnit].map((u) => (
-                              <Button
-                                key={u}
-                                type="button"
-                                variant={sameTimeUnit(field.value, u) ? "default" : "outline"}
-                                className="flex-1"
-                                onClick={() => field.onChange(u)}
-                              >
-                                {u}
-                              </Button>
-                            ))}
-                          </div>
-                          {conversionFactor(field.value, goalUnit) !== 1 && (
-                            <p className="text-xs text-muted-foreground">
-                              Entries are converted to {goalUnit} for goal progress (60 min = 1 h).
-                            </p>
-                          )}
+                          <FormControl>
+                            <Input placeholder="e.g. cigarettes, coffees" {...field} />
+                          </FormControl>
+                        </FormItem>
+                      );
+                    }
+                    // Linked to a goal: only units that count towards it.
+                    if (selectedGoal && goalUnit) {
+                      return (
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>Unit</FormLabel>
+                          <HabitGoalUnitPicker
+                            goalName={selectedGoal.name}
+                            goalUnit={goalUnit}
+                            value={field.value || ""}
+                            onChange={field.onChange}
+                          />
                         </FormItem>
                       );
                     }
                     return (
-                      <FormItem>
+                      <FormItem className="sm:col-span-2">
                         <FormLabel>Unit</FormLabel>
-                        <FormControl>
-                          <Input placeholder={quitMode ? "e.g. cigarettes, coffees" : "e.g. minutes, times"} {...field} />
-                        </FormControl>
+                        <UnitPicker value={field.value || ""} onChange={field.onChange} countPlaceholder="e.g. push-ups, pages, times" />
                       </FormItem>
                     );
                   }}

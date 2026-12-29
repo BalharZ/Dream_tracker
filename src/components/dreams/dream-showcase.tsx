@@ -4,6 +4,7 @@ import type { Dream } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProgressRing } from "@/components/ui/progress-ring";
+import { formatPercent } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 const GOLD = "#FFD666";
@@ -94,7 +95,7 @@ export function DreamTile({ dream, onClick, className }: { dream: TileDream; onC
             )}
           </div>
           <ProgressRing value={progress / 100} color={GOLD} trackColor="rgba(255,255,255,0.25)" size={52} stroke={5}>
-            <span className="text-[11px] text-white">{done ? "✓" : `${Math.round(progress)}%`}</span>
+            <span className="text-[11px] text-white">{done ? "✓" : `${formatPercent(progress)}%`}</span>
           </ProgressRing>
         </div>
         {done && (

@@ -24,7 +24,7 @@ import { WeeklyRewardsDialog } from "@/components/habits/weekly-rewards-dialog";
 import { FREE_LIMITS, usePlan } from "@/hooks/use-plan";
 import { ToastAction } from "@/components/ui/toast";
 import { parseHabitChances, weeklyChanceKey } from "@/lib/habit-chances";
-import { syncHabitReminders } from "@/lib/local-notifications";
+import { cancelHabitReminder, syncHabitReminders } from "@/lib/local-notifications";
 import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
 import { cn } from "@/lib/utils";
 import { dayMet, isQuitHabit, limitLabel, QUIT_COLORS, quitDayState } from "@/lib/habit-direction";
@@ -139,7 +139,10 @@ function HabitsPage() {
       const { error } = await supabase.from("habits").delete().eq("id", habitId);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_, habitId) => {
+      // The native alarm re-arms itself daily — it must be cancelled here,
+      // or a deleted habit keeps reminding (owner report 2026-12-29).
+      cancelHabitReminder(habitId);
       queryClient.invalidateQueries({ queryKey: ["habits"] });
       setHabitToEdit(null);
     },
@@ -154,7 +157,8 @@ function HabitsPage() {
         .eq("id", habitId);
       if (error) throw error;
     },
-    onSuccess: (_, { archived }) => {
+    onSuccess: (_, { habitId, archived }) => {
+      if (archived) cancelHabitReminder(habitId);
       queryClient.invalidateQueries({ queryKey: ["habits"] });
       setHabitToEdit(null);
       toast({ title: archived ? "Habit archived" : "Habit restored" });
