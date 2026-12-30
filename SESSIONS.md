@@ -59,7 +59,8 @@
    - Návrhy v `docs/design-navrhy/`.
 15. **S87 Sladění Dreams, Goals, Rewards, Habits a Settings** — kód 2026-12-30.
    - Společné `ui/page-header.tsx` a `ui/sky.tsx`; jednodušší karty cílů a odměn, prázdné stavy, české texty v tabulce zvyků přeložené do angličtiny.
-16. **S88 Světlý a tmavý režim** — kód 2026-12-30. Přepínač v Settings, sjednocené barvy tlačítek a rulety. Lišta Androidu s hodinami zůstává světlá, změna by chtěla nové APK.
+16. **S88 Světlý a tmavý režim** — kód 2026-12-30. Přepínač v Settings, sjednocené barvy tlačítek a rulety.
+17. **S89 Lišty Androidu v barvě appky, APK 1.0.86** — kód 2026-12-30. `AppThemePlugin` (`setDark`) barví horní lištu vždy tmavě modře, spodní podle režimu; web ho volá ze `syncNativeTheme()` v `src/lib/theme.ts`. Vyzkoušeno v emulátoru na Androidu 13 a 15.
 13. **Majitel, k ověření:** (a) APK 1.0.84: zvyk smazaný na počítači nepřipomene; (b) nahrání obrázku ke snu (S83) a smazání zkušebního účtu, který ho má; (c) přihlášení přes Google na webu a v appce (S76); (d) uložení negativního zvyku (S80); (e) Privacy Policy slibuje smazání záloh do 30 dnů, porovnat s nastavením Supabase.
 
 Odloženo: Coach + AI (S64/S65) — kód je v `main`, vypnutý přes `FEATURES.coach`.

@@ -26,6 +26,7 @@ Barvy se v kódu píšou **jen přes tokeny** (`bg-primary`, `text-gold`…), ne
 - Přepínač v Settings → Appearance, uloží se v zařízení (`src/lib/theme.ts`), výchozí je světlý. Tmavé hodnoty tokenů jsou v `.dark` v `src/index.css`.
 - `primary` je ve světlém režimu tmavě modrá, v tmavém zlatá. Plocha, která má zůstat modrá v obou, je `bg-navy`.
 - Hlavní tlačítko je vždy `default`, nebo `gold`. Žádná vlastní zelená nebo barva zvyku na tlačítku.
+- Lišty Androidu barví `AppThemePlugin.java`, barvy tam jsou opsané z `src/index.css`. Když se změní `--sidebar-background`, `--card` nebo `--background`, změnit i tam (a vydat nové APK).
 - Barvu zvyku zobrazuj přes `habitColor()`, černá by v tmavém režimu zmizela.
 
 ## Tvary a hloubka
