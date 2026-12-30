@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
-import { FEATURES, IS_DEV_CHANNEL } from "@/lib/channel";
+import { ANDROID_APK_NAME, ANDROID_APK_URL, FEATURES, IS_DEV_CHANNEL } from "@/lib/channel";
 import { WidgetActionHandler } from "@/components/habits/widget-action-handler";
 import {
   LayoutDashboard,
@@ -15,12 +15,6 @@ import {
   Settings,
   MessageCircle,
 } from "lucide-react";
-
-// Served from public/ by Vercel; the native shell loads the live site so the
-// download button only makes sense in a regular browser.
-// The dev deploy hands out the "Northstar Dev" test app instead.
-const ANDROID_APK_URL = IS_DEV_CHANNEL ? "/NorthstarDev.apk" : "/DreamTracker.apk";
-const ANDROID_APK_NAME = IS_DEV_CHANNEL ? "NorthstarDev.apk" : "Northstar.apk";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },

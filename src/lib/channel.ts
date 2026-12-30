@@ -13,6 +13,12 @@ declare const __APP_CHANNEL__: "live" | "dev";
 export const APP_CHANNEL = __APP_CHANNEL__;
 export const IS_DEV_CHANNEL = APP_CHANNEL === "dev";
 
+// Served from public/ by Vercel; the native shell loads the live site so the
+// download button only makes sense in a regular browser.
+// The dev deploy hands out the "Northstar Dev" test app instead.
+export const ANDROID_APK_URL = IS_DEV_CHANNEL ? "/NorthstarDev.apk" : "/DreamTracker.apk";
+export const ANDROID_APK_NAME = IS_DEV_CHANNEL ? "NorthstarDev.apk" : "Northstar.apk";
+
 export const FEATURES = {
   /** S60/S64: coach chat (guide now, AI later) — not ready for the store yet. */
   coach: IS_DEV_CHANNEL,

@@ -5,10 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
 import { useLocation } from "wouter";
-import { Loader2 } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Download, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { googleSignInEnabled, signInWithGoogle, GoogleSignInCancelled } from "@/lib/google-sign-in";
+import { ANDROID_APK_NAME, ANDROID_APK_URL } from "@/lib/channel";
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
@@ -48,6 +50,16 @@ export default function AuthPage() {
           </div>
 
           <AuthTabs />
+
+          {/* Browser only: the native app is already installed. */}
+          {!Capacitor.isNativePlatform() && (
+            <Button variant="ghost" className="w-full text-muted-foreground" asChild>
+              <a href={ANDROID_APK_URL} download={ANDROID_APK_NAME}>
+                <Download className="mr-2 h-4 w-4" />
+                Get Android app
+              </a>
+            </Button>
+          )}
         </div>
 
         <div className="hidden md:block relative">
