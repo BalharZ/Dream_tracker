@@ -1,5 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
 import { downloadLatestApk } from "@/lib/app-update";
@@ -16,12 +17,14 @@ import {
   History,
   Loader2,
   LogOut,
+  Moon,
   RefreshCw,
-  Settings as SettingsIcon,
+  Sun,
 } from "lucide-react";
 import { DeleteAccountButton } from "@/components/account/delete-account-button";
 import { useToast } from "@/hooks/use-toast";
 import { exportUserData } from "@/lib/export-data";
+import { setTheme, useTheme } from "@/lib/theme";
 import { FREE_LIMITS, usePlan, type Plan } from "@/hooks/use-plan";
 import { ANDROID_APK_NAME, ANDROID_APK_URL, FEATURES, IS_DEV_CHANNEL, isOwner } from "@/lib/channel";
 
@@ -39,6 +42,7 @@ export default function SettingsPage() {
   const { user, logoutMutation } = useAuth();
   const { plan, isPro, setTestPlan, openPaywall } = usePlan();
   const { toast } = useToast();
+  const theme = useTheme();
   const [exporting, setExporting] = useState(false);
 
   const runExport = async () => {
@@ -64,14 +68,29 @@ export default function SettingsPage() {
   }, [isNative]);
 
   return (
-    <div className="space-y-8 max-w-2xl">
-      <div>
-        <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-          <SettingsIcon className="h-7 w-7 text-primary" />
-          Settings
-        </h1>
-        <p className="text-muted-foreground">Manage your account and the app.</p>
-      </div>
+    <div className="max-w-2xl space-y-5">
+      <PageHeader title="Settings" description="Your account and the app" />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance">
+            {([["light", "Light", Sun], ["dark", "Dark", Moon]] as const).map(([value, label, Icon]) => (
+              <Button
+                key={value}
+                variant={theme === value ? "default" : "ghost"}
+                aria-pressed={theme === value}
+                onClick={() => setTheme(value)}
+              >
+                <Icon />
+                {label}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -98,7 +117,7 @@ export default function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-500" />
+            <Crown className="h-5 w-5 text-gold-deep" />
             Plan
           </CardTitle>
         </CardHeader>
@@ -166,7 +185,7 @@ export default function SettingsPage() {
               >
                 <Icon className="mr-2 h-5 w-5" />
                 {label}
-                <span className="ml-auto rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600">PRO</span>
+                <span className="ml-auto rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold text-gold-foreground">PRO</span>
               </Button>
             ))}
           </div>

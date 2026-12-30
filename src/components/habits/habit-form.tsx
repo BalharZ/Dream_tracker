@@ -474,10 +474,8 @@ export function HabitForm({
   return (
     <>
       <Button
-        variant="outline"
-        className={`${
-          habit ? "bg-transparent border-2 border-primary hover:border-primary" : "bg-primary/10"
-        } flex gap-2 items-center`}
+        variant="gold"
+        className="flex items-center gap-2"
         onClick={() => {
           if (!habit && !allowCreate("habits", activeHabitCount)) return;
           setDialogOpen(true);
@@ -893,7 +891,7 @@ export function HabitForm({
                             key={color}
                             onClick={() => field.onChange(color)}
                             className={`w-8 h-8 rounded-full cursor-pointer border-2 ${
-                              field.value === color ? 'border-white shadow-lg' : 'border-transparent'
+                              field.value === color ? 'border-foreground shadow-lg' : 'border-transparent'
                             } hover:scale-110 transition-transform`}
                             style={{ backgroundColor: color }}
                             title={color}
@@ -1027,7 +1025,7 @@ export function HabitForm({
                 </div>
 
                 {!noRewards && selectedRewards.length > 0 && (
-                  <div className="space-y-2 border p-3 rounded-md bg-gray-50 dark:bg-gray-800">
+                  <div className="space-y-2 border p-3 rounded-md bg-muted/60">
                     <h4 className="font-medium text-sm">Selected Rewards ({selectedRewards.length})</h4>
 
                     <div className="space-y-3">
@@ -1072,7 +1070,7 @@ export function HabitForm({
                                   }}
                                 />
                               ) : (
-                                <div className="h-full w-full flex items-center justify-center text-blue-500">
+                                <div className="h-full w-full flex items-center justify-center text-white">
                                   <Gift size={14} />
                                 </div>
                               )}
@@ -1154,7 +1152,7 @@ export function HabitForm({
                       })}
 
                       {!noRewards && selectedRewards.length > 0 && (
-                        <div className="flex items-center gap-3 p-2 rounded-md bg-gray-100 dark:bg-gray-700 mt-4">
+                        <div className="flex items-center gap-3 p-2 rounded-md bg-muted mt-4">
                           <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 bg-gray-800 border-2 border-gray-600">
                             <div className="h-full w-full flex items-center justify-center text-gray-400">
                               <X size={14} />
@@ -1223,7 +1221,6 @@ export function HabitForm({
                 <Button
                   type="submit"
                   disabled={createHabit.isPending}
-                  className="bg-green-600 hover:bg-green-700"
                 >
                   {createHabit.isPending ? (
                     <>
@@ -1394,7 +1391,7 @@ export function HabitForm({
                           }}
                         />
                       ) : (
-                        <div className="h-full w-full flex items-center justify-center text-blue-500">
+                        <div className="h-full w-full flex items-center justify-center text-white">
                           <Gift size={14} />
                         </div>
                       )}

@@ -1,3 +1,4 @@
+import { habitColor } from "@/lib/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
@@ -161,7 +162,7 @@ export function WidgetActionHandler() {
           }}
         >
           <DialogHeader>
-            <DialogTitle style={{ color: habit.color }}>{habit.name}</DialogTitle>
+            <DialogTitle style={{ color: habitColor(habit.color) }}>{habit.name}</DialogTitle>
             <DialogDescription>
               How much today? Target: {habit.target_value} {habit.unit}
             </DialogDescription>

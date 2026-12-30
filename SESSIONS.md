@@ -56,7 +56,10 @@
    - Spodní menu, logo a stažení APK jen v Settings (a na přihlašovací stránce).
    - Upozornění na novou verzi (`app-update-prompt.tsx`, `lib/app-update.ts`): appka porovná svou verzi s `/app-version.json`, který Vite vyrobí z `versionName` v `android/app/build.gradle`. Proto se `versionName` smí zvýšit jen spolu s novým `public/DreamTracker.apk`. „Later“ platí do zítřka.
    - Nativní `getInfo` nově vrací `installer`; instalace z Google Play se tak neupozorňují. V APK 1.0.85 to ještě není, dostane se to do příštího sestavení.
-   - Zbývá sladit Dreams, Goals, Rewards, Habits. Návrhy v `docs/design-navrhy/`.
+   - Návrhy v `docs/design-navrhy/`.
+15. **S87 Sladění Dreams, Goals, Rewards, Habits a Settings** — kód 2026-12-30.
+   - Společné `ui/page-header.tsx` a `ui/sky.tsx`; jednodušší karty cílů a odměn, prázdné stavy, české texty v tabulce zvyků přeložené do angličtiny.
+16. **S88 Světlý a tmavý režim** — kód 2026-12-30. Přepínač v Settings, sjednocené barvy tlačítek a rulety. Lišta Androidu s hodinami zůstává světlá, změna by chtěla nové APK.
 13. **Majitel, k ověření:** (a) APK 1.0.84: zvyk smazaný na počítači nepřipomene; (b) nahrání obrázku ke snu (S83) a smazání zkušebního účtu, který ho má; (c) přihlášení přes Google na webu a v appce (S76); (d) uložení negativního zvyku (S80); (e) Privacy Policy slibuje smazání záloh do 30 dnů, porovnat s nastavením Supabase.
 
 Odloženo: Coach + AI (S64/S65) — kód je v `main`, vypnutý přes `FEATURES.coach`.

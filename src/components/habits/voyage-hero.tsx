@@ -2,7 +2,9 @@ import { Link } from "wouter";
 import type { Dream } from "@shared/schema";
 import { BoatShapes } from "@/components/ui/boat-mark";
 import { Button } from "@/components/ui/button";
+import { SKY, SKY_FRAME, Waves } from "@/components/ui/sky";
 import { formatPercent } from "@/lib/units";
+import { cn } from "@/lib/utils";
 
 // Route in the 360×260 scene: a curve from the left shore up to the star.
 const FROM = { x: 52, y: 196 };
@@ -29,7 +31,7 @@ export function VoyageHero({ dream, done, total }: { dream?: Dream; done: number
   return (
     <section
       aria-label="Today's voyage"
-      className="relative -mx-4 -mt-6 h-[260px] overflow-hidden bg-gradient-to-b from-sidebar via-[hsl(217_60%_35%)] to-[hsl(212_56%_54%)] text-white sm:mx-0 sm:mt-0 sm:rounded-2xl"
+      className={cn(SKY, SKY_FRAME, "h-[260px]")}
     >
       <svg viewBox="0 0 360 260" preserveAspectRatio="xMaxYMax meet" className="absolute inset-0 h-full w-full" aria-hidden>
         {[[30, 128, 1.2], [96, 146, 1], [150, 118, 1.2], [214, 34, 1.2], [262, 96, 1], [276, 24, 1.3], [345, 118, 1.1], [246, 62, 0.9]].map(
@@ -54,10 +56,7 @@ export function VoyageHero({ dream, done, total }: { dream?: Dream; done: number
         />
       </svg>
 
-      <svg viewBox="0 0 360 56" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-14 w-full" aria-hidden>
-        <path d="M0 12q30-14 60 0t60 0 60 0 60 0 60 0 60 0V56H0Z" fill="hsl(213 59% 40%)" />
-        <path d="M0 26q30-12 60 0t60 0 60 0 60 0 60 0 60 0V56H0Z" fill="hsl(215 65% 28%)" />
-      </svg>
+      <Waves className="h-14" />
 
       <svg viewBox="0 0 360 260" preserveAspectRatio="xMaxYMax meet" className="absolute inset-0 h-full w-full" aria-hidden>
         <g

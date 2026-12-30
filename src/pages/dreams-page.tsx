@@ -9,7 +9,8 @@ import { supabase } from "@/lib/supabase";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Loader2, Trash2, ImageIcon, X } from "lucide-react";
+import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page-header";
+import { Plus, Loader2, Star, Trash2, ImageIcon, X } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from "@/components/ui/form";
 import { useState } from "react";
 import { usePlan } from "@/hooks/use-plan";
@@ -66,22 +67,16 @@ export default function DreamsPage() {
   });
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <PageSkeleton />;
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Dreams</h1>
-          <p className="text-muted-foreground">
-            Define your life dreams and track your progress
-          </p>
-        </div>
-
+    <div className="space-y-5">
+      <PageHeader title="Dreams" description="The places you want to reach">
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setSelectedDream(null); }}>
           <DialogTrigger asChild>
             <Button
+              variant="gold"
               onClick={(e) => {
                 // S57: Free plan allows FREE_LIMITS.dreams dreams.
                 if (!allowCreate("dreams", dreams?.length || 0)) e.preventDefault();
@@ -105,8 +100,11 @@ export default function DreamsPage() {
             />
           </DialogContent>
         </Dialog>
-      </div>
+      </PageHeader>
 
+      {!dreams?.length && (
+        <EmptyState icon={Star} title="No dreams yet" text="Start with the big picture. What do you want in life?" />
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {dreams?.map((dream) => (
           <DreamTile
@@ -390,8 +388,8 @@ function MotivationMixField({ form }: { form: any }) {
       {mode === "random" ? (
         <div className="space-y-2">
           <div className="flex justify-between text-xs font-medium">
-            <span className="text-green-600">Positive {share}%</span>
-            <span className="text-red-600">Negative {100 - share}%</span>
+            <span className="text-success">Positive {share}%</span>
+            <span className="text-destructive">Negative {100 - share}%</span>
           </div>
           <Slider
             min={0}
@@ -429,7 +427,7 @@ function MotivationMixField({ form }: { form: any }) {
       )}
 
       {!hasNegative && (
-        <p className="text-xs text-amber-600">
+        <p className="text-xs text-muted-foreground">
           No negative motivation or image yet — until you add one, reminders stay positive.
         </p>
       )}

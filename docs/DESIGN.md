@@ -1,4 +1,4 @@
-# Northstar — design system
+# LifeVoyage — design system
 
 Jedno místo pravdy pro vzhled aplikace. Nové obrazovky a komponenty se drží těchto pravidel; když je potřeba něco nového, přidá se sem i do tokenů.
 
@@ -22,6 +22,12 @@ Jedno místo pravdy pro vzhled aplikace. Nové obrazovky a komponenty se drží 
 
 Barvy se v kódu píšou **jen přes tokeny** (`bg-primary`, `text-gold`…), ne natvrdo (`bg-yellow-400`, `#FFD666`). Výjimka: grafy/SVG, kde je potřeba hodnota — tam `hsl(var(--gold))`.
 
+## Světlý a tmavý režim (S88)
+- Přepínač v Settings → Appearance, uloží se v zařízení (`src/lib/theme.ts`), výchozí je světlý. Tmavé hodnoty tokenů jsou v `.dark` v `src/index.css`.
+- `primary` je ve světlém režimu tmavě modrá, v tmavém zlatá. Plocha, která má zůstat modrá v obou, je `bg-navy`.
+- Hlavní tlačítko je vždy `default`, nebo `gold`. Žádná vlastní zelená nebo barva zvyku na tlačítku.
+- Barvu zvyku zobrazuj přes `habitColor()`, černá by v tmavém režimu zmizela.
+
 ## Tvary a hloubka
 - Radius: karty a dialogy `rounded-2xl`, tlačítka a pole `rounded-xl`, štítky `rounded-full`.
 - Stín: karty `shadow-card` (jemný), dialogy `shadow-elevated`.
@@ -36,16 +42,16 @@ Všechny dialogy jdou přes `DialogContent` z `src/components/ui/dialog.tsx`:
 - Bez křížku (animace, které se nesmí přerušit): `hideClose` / `DialogContentNoClose`.
 
 ## Tlačítka
-`default` (navy) = hlavní akce na obrazovce, max. jedna. `gold` = oslavná/odměnová akce. `outline`/`ghost` = vedlejší. `destructive` = mazání.
+`default` (navy) = hlavní akce na světlé ploše, max. jedna. `gold` = hlavní akce na tmavé ploše (obloha, „Next step") a oslavná/odměnová akce. `outline`/`ghost` = vedlejší. `destructive` = mazání.
 
 ## Mobil
 - Obsah má boční okraj 16 px (`p-4`), od `sm` 24 px.
-- Spodní navigace: aktivní položka má zlatou „pilulku" za ikonou.
 - Vodorovně posuvné řady (karty snů) používají `-mx-4 px-4` + `snap-x`.
 
 ## Domovská obrazovka: plavba (S86)
 - Nahoře `VoyageHero`: loď z ikony pluje ke hvězdě (sen) podle počtu dnes splněných zvyků. Pod ní „Next step“ s jedním zlatým tlačítkem, pak seznam zvyků.
 - Mobilní horní lišta je `bg-sidebar` a plynule navazuje na noční oblohu. Zbytek appky zůstává světlý.
 - Logo na tmavých lištách = samotná loď (`BoatMark`), dlaždice ikony by tam splývala.
-- Spodní menu: aktivní položka = ikona vyplněná zlatě (`fill-gold`) a tučný popisek, bez kolečka na pozadí. Ikona zvyků je `CircleCheck`.
-- Řádky zvyků: barva zvyku jen jako tečka, text tmavý, splněno = zlatá fajfka.
+- Spodní menu, světlý režim: bílé, aktivní ikona plná tmavě modrá. Tmavý režim: tmavé, aktivní ikona zlatá obrysová. Ikona zvyků je `CircleCheck`.
+- Ostatní stránky (S87) začínají `PageHeader`: stejná obloha a vlny, nadpis, krátká věta a hlavní tlačítko jako `gold`. Prázdná stránka = `EmptyState`, načítání = `PageSkeleton`. Ukazatele pokroku jsou zlaté.
+- Řádky zvyků (i v tabulce Habits): barva zvyku jen jako tečka, text tmavý, splněno = zlatá fajfka.

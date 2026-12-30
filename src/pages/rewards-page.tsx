@@ -16,7 +16,8 @@ import { supabase } from "@/lib/supabase";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { usePlan } from "@/hooks/use-plan";
-import { Plus, Loader2, Pencil, Trash2, Library, Image as ImageIcon, X } from "lucide-react";
+import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page-header";
+import { Gift, Plus, Loader2, Pencil, Trash2, Library, Image as ImageIcon, X } from "lucide-react";
 import { ImageGallery } from "@/components/images/image-gallery";
 import {
   Form,
@@ -149,56 +150,38 @@ function RewardCard({ reward, onClick }: { reward: Reward; onClick: () => void }
   });
 
   return (
-    <Card className="relative overflow-hidden group hover:ring-2 hover:ring-border transition-all">
-      <div className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full bg-background/80 backdrop-blur-sm hover:bg-background"
-          onClick={onClick}
-        >
+    <Card className="flex flex-col overflow-hidden">
+      <button
+        type="button"
+        className="relative flex aspect-square w-full items-center justify-center bg-muted"
+        onClick={onClick}
+        aria-label={`Edit ${reward.name}`}
+      >
+        {reward.image ? (
+          <img src={reward.image} alt="" className="h-full w-full object-contain" />
+        ) : (
+          <ImageIcon className="h-10 w-10 text-muted-foreground" />
+        )}
+        {/* Always visible: phones have no hover. */}
+        <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-background/85 text-muted-foreground shadow-sm">
           <Pencil className="h-4 w-4" />
-        </Button>
-      </div>
-      <CardContent className="pt-6">
-        <div
-          className="w-full aspect-square mb-4 rounded-lg bg-muted overflow-hidden cursor-pointer flex items-center justify-center"
-          onClick={onClick}
-        >
-          {reward.image ? (
-            <img
-              src={reward.image}
-              alt={reward.name}
-              className="w-full h-full object-contain"
-            />
-          ) : (
-            <ImageIcon className="h-10 w-10 text-muted-foreground" />
-          )}
-        </div>
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <h3
-              className="text-xl font-semibold cursor-pointer hover:text-primary"
-              onClick={onClick}
-            >
-              {reward.name}
-            </h3>
-            <span className="text-sm font-medium text-muted-foreground">
-              {reward.available || 0} available
-            </span>
-          </div>
-          <Button
-            className="w-full"
-            onClick={() => claimReward.mutate()}
-            disabled={claimReward.isPending || !reward.available}
-            variant={reward.available ? "default" : "secondary"}
-          >
-            {claimReward.isPending && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            )}
-            Claim Reward
+        </span>
+        {reward.available > 0 && (
+          <span className="absolute left-2 top-2 rounded-full bg-gold px-2 py-0.5 text-xs font-bold text-gold-foreground">
+            ×{reward.available}
+          </span>
+        )}
+      </button>
+      <CardContent className="flex flex-1 flex-col justify-between gap-3 p-3 sm:p-4">
+        <h3 className="break-words font-semibold leading-snug">{reward.name}</h3>
+        {reward.available > 0 ? (
+          <Button variant="gold" className="w-full" onClick={() => claimReward.mutate()} disabled={claimReward.isPending}>
+            {claimReward.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Claim
           </Button>
-        </div>
+        ) : (
+          <p className="flex h-10 items-center justify-center rounded-xl bg-muted text-sm text-muted-foreground">Not won yet</p>
+        )}
       </CardContent>
     </Card>
   );
@@ -239,12 +222,13 @@ function BrowseRewardsDialog({ rewardCount }: { rewardCount: number }) {
       <DialogTrigger asChild>
         <Button
           variant="outline"
+          className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
           onClick={(e) => {
             if (!allowCreate("rewards", rewardCount)) e.preventDefault();
           }}
         >
           <Library className="h-4 w-4 mr-2" />
-          Browse Rewards
+          Browse ideas
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
@@ -467,24 +451,17 @@ export default function RewardsPage() {
   });
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <PageSkeleton />;
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Rewards</h1>
-          <p className="text-muted-foreground">
-            Create rewards that can be earned through habits
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-2">
+    <div className="space-y-5">
+      <PageHeader title="Rewards" description="Treats your habits can win for you">
           <BrowseRewardsDialog rewardCount={rewards?.length || 0} />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button
+                variant="gold"
                 onClick={(e) => {
                   setSelectedReward(null);
                   // Free plan: FREE_LIMITS.rewards rewards.
@@ -508,10 +485,12 @@ export default function RewardsPage() {
               />
             </DialogContent>
           </Dialog>
-        </div>
-      </div>
+      </PageHeader>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {!rewards?.length && (
+        <EmptyState icon={Gift} title="No rewards yet" text="Add something you'd enjoy, or browse ready-made ideas." />
+      )}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         {rewards?.map((reward) => (
           <RewardCard
             key={reward.id}

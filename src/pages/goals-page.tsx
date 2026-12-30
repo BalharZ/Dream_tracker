@@ -28,7 +28,8 @@ import { recomputeProgress } from "@/lib/progress";
 import { formatPercent } from "@/lib/units";
 import { UnitPicker } from "@/components/units/unit-picker";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Loader2, ChevronRight, Trash2, Pencil } from "lucide-react";
+import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page-header";
+import { Plus, Loader2, Star, Target, Trash2, Pencil } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { useState, useEffect } from "react";
 
@@ -43,56 +44,50 @@ function GoalCard({ goal, dream, subgoals, onEdit, onDelete }: {
   onEdit: (goal: Goal) => void; onDelete: (goal: Goal) => void;
 }) {
   return (
-    <Card className="hover:shadow-md transition-shadow">
-      <CardContent className="pt-6">
-        <div className="flex justify-between items-start mb-4">
-          <h3 className="text-xl font-semibold hover:text-primary cursor-pointer" onClick={() => onEdit(goal)}>
-            {goal.name}
-          </h3>
-          <div className="flex items-center shrink-0">
-            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); onEdit(goal); }}
-              className="h-8 w-8 text-muted-foreground hover:text-primary" title="Edit goal">
+    <Card>
+      <CardContent className="p-5">
+        <div className="flex items-start justify-between gap-2">
+          <button type="button" className="min-w-0 text-left" onClick={() => onEdit(goal)}>
+            {dream && (
+              <span className="mb-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Star className="h-3.5 w-3.5 shrink-0 fill-gold text-gold" />
+                <span className="truncate">{dream.name}</span>
+              </span>
+            )}
+            <h3 className="break-words text-lg font-semibold leading-snug">{goal.name}</h3>
+          </button>
+          <div className="-mr-2 -mt-1 flex shrink-0 items-center">
+            <Button variant="ghost" size="icon" onClick={() => onEdit(goal)}
+              className="h-9 w-9 text-muted-foreground hover:text-primary" title="Edit goal" aria-label={`Edit ${goal.name}`}>
               <Pencil className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); onDelete(goal); }}
-              className="h-8 w-8 text-muted-foreground hover:text-destructive" title="Delete goal">
+            <Button variant="ghost" size="icon" onClick={() => onDelete(goal)}
+              className="h-9 w-9 text-muted-foreground hover:text-destructive" title="Delete goal" aria-label={`Delete ${goal.name}`}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </div>
-        {dream && (
-          <div className="flex items-center text-sm text-muted-foreground mb-4 cursor-pointer" onClick={() => onEdit(goal)}>
-            <ChevronRight className="h-4 w-4 mx-1" />
-            <span className="font-medium">{dream.name}</span>
-          </div>
-        )}
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span>Progress</span><span>{formatPercent(goal.progress)}%</span>
-          </div>
-          <Progress value={goal.progress} />
+        <div className="mt-4 flex items-baseline justify-between gap-2">
+          <span className="text-2xl font-bold tabular-nums">{formatPercent(goal.progress)}%</span>
+          {goal.final_count > 0 && (
+            <span className="text-sm text-muted-foreground">of {goal.final_count} {goal.unit}</span>
+          )}
         </div>
-        {goal.final_count > 0 && (
-          <div className="mt-3 text-sm text-muted-foreground flex justify-between">
-            <span>Target: {goal.final_count} {goal.unit}</span>
-          </div>
-        )}
+        <Progress value={goal.progress} className="mt-2" aria-label={`${goal.name} progress`} />
         {subgoals.length > 0 && (
-          <div className="mt-4 space-y-2">
-            <h4 className="text-sm font-medium">Subgoals ({subgoals.length}):</h4>
+          <ul className="mt-4 space-y-3 border-t pt-4" aria-label="Subgoals">
             {subgoals.map((subgoal) => (
-              <div key={subgoal.id} className="text-sm flex flex-col">
-                <div className="flex items-center mb-1">
-                  <ChevronRight className="h-3 w-3 mr-1 flex-shrink-0" />
-                  <span>{subgoal.name}</span>
+              <li key={subgoal.id} className="text-sm">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 break-words font-medium">{subgoal.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {formatPercent(subgoal.progress)}% of {subgoal.final_count} {subgoal.unit}
+                  </span>
                 </div>
-                <div className="flex justify-between pl-4">
-                  <span>Target: {subgoal.final_count} {subgoal.unit}</span>
-                  <span>Progress: {formatPercent(subgoal.progress)}%</span>
-                </div>
-              </div>
+                <Progress value={subgoal.progress} className="mt-1.5 h-1.5" aria-label={`${subgoal.name} progress`} />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </CardContent>
     </Card>
@@ -157,10 +152,10 @@ export default function GoalsPage() {
     },
   });
 
-  if (isLoading) return <div>Loading...</div>;
+  if (isLoading) return <PageSkeleton />;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -178,14 +173,11 @@ export default function GoalsPage() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Goals</h1>
-          <p className="text-muted-foreground">Break down your dreams into achievable goals</p>
-        </div>
+      <PageHeader title="Goals" description="The stops on the way to your dreams">
         <Dialog open={open} onOpenChange={(v) => { if (!v) setSelectedGoal(null); setOpen(v); }}>
           <DialogTrigger asChild>
             <Button
+              variant="gold"
               onClick={(e) => {
                 setSelectedGoal(null);
                 // Free plan: FREE_LIMITS.goals top-level goals (subgoals don't count).
@@ -201,9 +193,16 @@ export default function GoalsPage() {
               onSuccess={() => { setOpen(false); setSelectedGoal(null); }} />
           </DialogContent>
         </Dialog>
-      </div>
+      </PageHeader>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {!goalsByParent["root"]?.length && (
+        <EmptyState
+          icon={Target}
+          title="No goals yet"
+          text={dreams?.length ? "Pick a dream and add the first thing you need to reach on the way." : "Add a dream first, then split it into goals here."}
+        />
+      )}
+      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {goalsByParent['root']?.map((goal) => (
           <GoalCard key={goal.id} goal={goal} subgoals={(goalsByParent[goal.id] || []).slice().sort((a, b) => a.id - b.id)}
             dream={dreams?.find((d) => d.id === goal.dream_id)}

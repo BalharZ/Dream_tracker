@@ -8,7 +8,7 @@ import { Habit, Goal, Reward, isActiveHabit } from "@shared/schema";
 import { supabase } from "@/lib/supabase";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { Archive, ArchiveRestore, BarChart3, ChevronRight, Flame, Trash2, TrendingUp } from "lucide-react";
+import { Archive, ArchiveRestore, BarChart3, ChevronRight, CircleCheck, Flame, Trash2, TrendingUp } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { HabitForm } from "@/components/habits/habit-form";
@@ -26,6 +26,8 @@ import { ToastAction } from "@/components/ui/toast";
 import { parseHabitChances, weeklyChanceKey } from "@/lib/habit-chances";
 import { cancelHabitReminder, syncHabitReminders } from "@/lib/local-notifications";
 import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
+import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page-header";
+import { habitColor } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { dayMet, isQuitHabit, limitLabel, QUIT_COLORS, quitDayState } from "@/lib/habit-direction";
 
@@ -325,7 +327,7 @@ function HabitsPage() {
   }, [hiddenAlerts]);
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <PageSkeleton />;
   }
 
   // Habits shown in the table: active, and their goal (if any) still exists.
@@ -337,15 +339,8 @@ function HabitsPage() {
   const archivedHabits = (habits || []).filter((habit) => !isActiveHabit(habit));
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Habits</h1>
-          <p className="text-muted-foreground">
-            Build daily habits that lead to your goals
-          </p>
-        </div>
-
+    <div className="space-y-5">
+      <PageHeader title="Habits" description="Small steps that move your boat">
         <HabitForm
           goals={goals || []}
           rewards={rewards || []}
@@ -359,11 +354,15 @@ function HabitsPage() {
           onWeeklyRewards={habitToEdit ? () => setWeeklyEditorHabit(habitToEdit) : undefined}
           activeHabitCount={(habits || []).filter(isActiveHabit).length}
         />
-      </div>
+      </PageHeader>
 
-      <Card className="overflow-hidden -mx-6 rounded-none border-x-0 sm:mx-0 sm:rounded-lg sm:border-x">
+      {tableHabits.length === 0 && (
+        <EmptyState icon={CircleCheck} title="No habits yet" text="Add one small thing you can do today." />
+      )}
+      {!!habits?.length && (
+      <Card className="-mx-4 overflow-hidden rounded-none border-x-0 sm:mx-0 sm:rounded-2xl sm:border-x">
         <CardContent className="p-0 sm:p-6">
-          <div className="flex items-center justify-between mb-4 px-3 pt-4 sm:px-0 sm:pt-0">
+          <div className="flex items-center justify-between mb-2 px-4 pt-4 sm:px-0 sm:pt-0">
             <h2 className="text-lg font-semibold">History</h2>
           </div>
 
@@ -375,7 +374,7 @@ function HabitsPage() {
               <div className="flex-shrink-0 border-r bg-card">
                 {/* Header row */}
                 <div className="flex border-b">
-                  <div className="w-44 sm:w-56 px-2 sm:px-3 py-3 text-sm font-medium text-muted-foreground">Habit</div>
+                  <div className="w-48 sm:w-56 px-4 sm:px-3 py-3 text-sm font-medium text-muted-foreground">Habit</div>
                   <div className="w-14 sm:w-20 px-2 py-3 text-sm font-medium text-muted-foreground text-center">Target</div>
                 </div>
                 {/* Data rows */}
@@ -385,16 +384,12 @@ function HabitsPage() {
                   <div
                     key={habit.id}
                     className={cn("flex border-b", ROW_HEIGHT)}
-                    style={{
-                      backgroundColor: `${habit.color}10`,
-                      borderLeft: `4px solid ${habit.color}`
-                    }}
                   >
-                    <div className="w-44 sm:w-56 px-2 sm:px-3 flex items-center gap-1 min-w-0">
+                    <div className="w-48 sm:w-56 pl-4 pr-1 sm:px-3 flex items-center gap-1 min-w-0">
+                      <span className="mr-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: habitColor(habit.color) }} />
                       <Button
                         variant="link"
-                        className="h-auto p-0 text-left min-w-0"
-                        style={{ color: habit.name ? habit.color : undefined }}
+                        className="h-auto min-w-0 p-0 text-left text-foreground"
                         onClick={(e) => {
                           e.stopPropagation();
                           setHabitToEdit(habit);
@@ -404,7 +399,7 @@ function HabitsPage() {
                           <div className="font-bold text-sm leading-tight truncate">{habit.name}</div>
                         ) : (
                           <div className="text-sm italic leading-tight truncate text-muted-foreground">
-                            (bez názvu – klikni pro úpravu)
+                            (untitled, tap to edit)
                           </div>
                         )}
                       </Button>
@@ -423,12 +418,11 @@ function HabitsPage() {
                     {/* Target: just the number (+ arrow for snowball) — unit and
                         frequency stay out so the cell never wraps (owner). */}
                     <div
-                      className="w-14 sm:w-20 px-1 flex items-center justify-center cursor-pointer hover:bg-black/5"
-                      style={{ color: habit.color }}
+                      className="w-14 sm:w-20 px-1 flex items-center justify-center cursor-pointer hover:bg-accent"
                       title={
                         isQuitHabit(habit)
-                          ? `Limit ${limitLabel(habit)} a day — klikni pro úpravu návyku`
-                          : `${habit.target_value} ${habit.unit || ""} · ${frequencyLabel(habitFrequency(habit))} — klikni pro úpravu návyku`
+                          ? `Limit ${limitLabel(habit)} a day, tap to edit`
+                          : `${habit.target_value} ${habit.unit || ""} · ${frequencyLabel(habitFrequency(habit))}, tap to edit`
                       }
                       onClick={(e) => {
                         e.stopPropagation();
@@ -466,7 +460,6 @@ function HabitsPage() {
                   <div
                     key={habit.id}
                     className={cn("flex border-b", ROW_HEIGHT)}
-                    style={{ backgroundColor: `${habit.color}10` }}
                   >
                     {daysToShow.map((date, i) => {
                       const dateStr = format(date, "yyyy-MM-dd");
@@ -503,7 +496,7 @@ function HabitsPage() {
                               <div className="text-base font-medium" style={{ color }}>
                                 {state === "empty" ? "–" : raw}
                               </div>
-                              <div className="max-w-full truncate text-xs text-gray-500">
+                              <div className="max-w-full truncate text-xs text-muted-foreground">
                                 {state === "empty" ? " " : habit.unit}
                               </div>
                             </div>
@@ -529,25 +522,22 @@ function HabitsPage() {
                             className="flex w-full flex-col items-center rounded-md py-0.5"
                             style={
                               isTargetMet && value > 0
-                                ? { backgroundColor: `${habit.color}${weekPending ? "1a" : "33"}` }
+                                ? { backgroundColor: `${habitColor(habit.color)}${weekPending ? "1a" : "33"}` }
                                 : undefined
                             }
                             title={weekPending ? `Done — finish the ${freq.kind === "monthly" ? "month" : "week"} to fill it in` : undefined}
                           >
                             <div
-                              className="text-base font-medium"
-                              style={{
-                                opacity: weekPending ? 0.5 : 1,
-                                color: value === 0
-                                  ? "#9CA3AF"
-                                  : isTargetMet
-                                    ? habit.color
-                                    : "#4B5563"
-                              }}
+                              className={cn(
+                                "text-base font-medium",
+                                value === 0 && "text-muted-foreground/70",
+                                isTargetMet && value > 0 && "font-bold",
+                                weekPending && "opacity-60",
+                              )}
                             >
                               {value}
                             </div>
-                            <div className="max-w-full truncate text-xs text-gray-500">
+                            <div className="max-w-full truncate text-xs text-muted-foreground">
                               {habit.unit}
                             </div>
                           </div>
@@ -588,6 +578,7 @@ function HabitsPage() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       <NoRewardAlert
         isOpen={noRewardAlertHabit !== null}
@@ -654,7 +645,7 @@ function HabitsPage() {
                 <li
                   key={habit.id}
                   className="flex flex-wrap items-center gap-2 rounded-lg border p-3"
-                  style={{ borderLeft: `4px solid ${habit.color}` }}
+                  style={{ borderLeft: `4px solid ${habitColor(habit.color)}` }}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{habit.name || "(untitled)"}</div>
@@ -816,8 +807,6 @@ function EditProgressDialog({
             </Button>
             <Button
               onClick={handleSave}
-              style={{ backgroundColor: habit.color }}
-              className="text-white"
             >
               Save
             </Button>

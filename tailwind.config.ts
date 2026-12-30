@@ -53,6 +53,8 @@ export default {
           DEFAULT: "hsl(var(--gold))",
           foreground: "hsl(var(--gold-foreground))",
         },
+        navy: "hsl(var(--navy))",
+        "gold-deep": "hsl(var(--gold-deep))",
         sky: "hsl(var(--sky))",
         success: "hsl(var(--success))",
         border: "hsl(var(--border))",

@@ -98,7 +98,7 @@ export function HabitDirectionPicker({
               "flex flex-col items-center gap-1 rounded-lg border-2 p-3 text-center transition-colors",
               active
                 ? quit
-                  ? "border-red-500 bg-red-50 text-red-600 dark:bg-red-950/30"
+                  ? "border-destructive bg-destructive/10 text-destructive"
                   : "border-primary bg-primary/5 text-primary"
                 : "border-muted text-muted-foreground hover:border-primary/40",
             )}

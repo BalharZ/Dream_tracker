@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { usePlan } from "@/hooks/use-plan";
 import { isActiveHabit, type Habit } from "@shared/schema";
 import { computeWeekReview, reviewWeek } from "@/lib/week-review";
+import { habitColor } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /** S61b: weekly review on the Dashboard, Sunday (this week) and Monday (last week). Pro. */
@@ -80,7 +81,7 @@ export function WeekReviewCard() {
                 <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
                   <div
                     className="h-full rounded-full"
-                    style={{ width: `${(r.done / r.expected) * 100}%`, backgroundColor: r.habit.color }}
+                    style={{ width: `${(r.done / r.expected) * 100}%`, backgroundColor: habitColor(r.habit.color) }}
                   />
                 </div>
                 <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">

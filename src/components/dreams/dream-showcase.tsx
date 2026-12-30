@@ -7,7 +7,7 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import { formatPercent } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
-const GOLD = "#FFD666";
+const GOLD = "hsl(var(--gold))";
 
 /**
  * Dashboard "Your dreams": a picture card per dream with its progress ring.
@@ -75,7 +75,7 @@ export function DreamTile({ dream, onClick, className }: { dream: TileDream; onC
   const progress = Math.max(0, Math.min(100, dream.progress || 0));
   const done = progress >= 100;
   const tileClass = cn(
-    "group relative block aspect-square w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-primary text-left shadow-card ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto",
+    "group relative block aspect-square w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-navy text-left shadow-card ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto",
     className
   );
   const content = (

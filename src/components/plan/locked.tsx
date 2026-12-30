@@ -27,7 +27,7 @@ export function Locked({
       </div>
       <div className="absolute inset-0 flex items-start justify-center pt-10">
         <div className="mx-4 flex max-w-sm flex-col items-center gap-2 rounded-xl border bg-background/95 p-4 text-center shadow-elevated">
-          <Lock className="h-5 w-5 text-amber-500" />
+          <Lock className="h-5 w-5 text-gold-deep" />
           <p className="text-sm font-medium">{title}</p>
           <Button size="sm" onClick={() => openPaywall(reason)}>
             Unlock Pro

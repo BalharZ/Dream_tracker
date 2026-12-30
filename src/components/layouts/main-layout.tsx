@@ -1,5 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Link, useLocation } from "wouter";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FEATURES, IS_DEV_CHANNEL } from "@/lib/channel";
@@ -16,15 +17,16 @@ import {
   MessageCircle,
 } from "lucide-react";
 
+// `solid` = the filled version of the icon: inner lines switch to the bar colour.
 const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
-  { name: "Dreams", href: "/dreams", icon: Star },
-  { name: "Goals", href: "/goals", icon: Target },
-  { name: "Rewards", href: "/rewards", icon: Gift },
-  { name: "Habits", href: "/habits", icon: CircleCheck },
+  { name: "Dashboard", href: "/", icon: LayoutDashboard, solid: "fill-current" },
+  { name: "Dreams", href: "/dreams", icon: Star, solid: "fill-current" },
+  { name: "Goals", href: "/goals", icon: Target, solid: "fill-current [&>circle:not(:first-child)]:stroke-card" },
+  { name: "Rewards", href: "/rewards", icon: Gift, solid: "fill-current [&>path:nth-child(2)]:stroke-card [&>path:nth-child(4)]:fill-none" },
+  { name: "Habits", href: "/habits", icon: CircleCheck, solid: "fill-current [&>path]:stroke-card" },
   // S60/S72: the coach chat is its own page, right of Habits (owner); dev
   // channel only until it is ready.
-  ...(FEATURES.coach ? [{ name: "Coach", href: "/coach", icon: MessageCircle }] : []),
+  ...(FEATURES.coach ? [{ name: "Coach", href: "/coach", icon: MessageCircle, solid: "fill-current" }] : []),
 ];
 
 export default function MainLayout({
@@ -34,6 +36,7 @@ export default function MainLayout({
 }) {
   const { user } = useAuth();
   const [location] = useLocation();
+  const theme = useTheme();
 
   if (!user) return <>{children}</>;
 
@@ -83,7 +86,7 @@ export default function MainLayout({
       </header>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch border-t border-border/70 bg-card/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 flex items-stretch border-t border-border/70 bg-card pb-[env(safe-area-inset-bottom)] dark:bg-sidebar">
         {navigation.map((item) => {
           const active = location === item.href;
           return (
@@ -95,8 +98,8 @@ export default function MainLayout({
                 )}
                 aria-current={active ? "page" : undefined}
               >
-                {/* Active = the icon lights up in gold, no shape behind it. */}
-                <item.icon className={cn("h-6 w-6 shrink-0 transition-colors", active && "fill-gold")} />
+                {/* Light look: solid navy icon. Dark look: gold outline. */}
+                <item.icon className={cn("h-6 w-6 shrink-0", active && theme === "light" && item.solid)} />
                 <span className="truncate">{item.name}</span>
               </button>
             </Link>

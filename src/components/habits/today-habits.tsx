@@ -21,6 +21,7 @@ import { VoyageHero } from "@/components/habits/voyage-hero";
 import { RewardRoulette } from "@/components/habits/reward-roulette";
 import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
 import { dayMet, isQuitHabit, limitLabel, QUIT_COLORS, quitDayState } from "@/lib/habit-direction";
+import { habitColor } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 /**
@@ -321,11 +322,11 @@ export function TodayHabits({ dreams, dreamsLoading }: { dreams?: Dream[]; dream
     )}
 
     {nextStep && (
-      <section className="flex items-center gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-card">
+      <section className="flex items-center gap-3 rounded-2xl bg-navy p-4 text-white shadow-card">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-primary-foreground/75">Next step</p>
+          <p className="text-xs font-medium text-white/75">Next step</p>
           <h2 className="break-words text-lg font-semibold leading-snug">{nextStep.habit.name}</h2>
-          <p className="text-sm text-primary-foreground/75">
+          <p className="text-sm text-white/75">
             {nextStep.value > 0
               ? `${nextStep.value} of ${nextStep.habit.target_value} ${nextStep.habit.unit}`
               : `${nextStep.habit.target_value} ${nextStep.habit.unit}`}
@@ -396,7 +397,7 @@ export function TodayHabits({ dreams, dreamsLoading }: { dreams?: Dream[]; dream
                   <div className="min-w-0 sm:flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-baseline gap-2 font-semibold">
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: habit.color }} />
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: habitColor(habit.color) }} />
                         <span className="min-w-0 break-words">{habit.name}</span>
                       </div>
                       {periodDone !== null && freq.kind !== "daily" && (
@@ -404,8 +405,8 @@ export function TodayHabits({ dreams, dreamsLoading }: { dreams?: Dream[]; dream
                           className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                           style={
                             periodDone >= freq.times
-                              ? { backgroundColor: habit.color, color: "#fff" }
-                              : { backgroundColor: `${habit.color}22`, color: habit.color }
+                              ? { backgroundColor: habitColor(habit.color), color: "#fff" }
+                              : { backgroundColor: `${habitColor(habit.color)}22`, color: habitColor(habit.color) }
                           }
                           title={`Days done this ${freq.kind === "weekly" ? "week" : "month"}`}
                         >
@@ -552,7 +553,7 @@ function QuitHabitRow({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex min-w-0 items-baseline gap-2 font-semibold">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: habit.color }} />
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: habitColor(habit.color) }} />
             <span className="min-w-0 break-words">🚭 {habit.name}</span>
           </div>
           <div className="pl-[18px] text-xs text-muted-foreground">Limit: {limitLabel(habit)} a day</div>

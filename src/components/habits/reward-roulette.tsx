@@ -195,7 +195,7 @@ export function RewardRoulette({
         }
       }}
     >
-      <DialogContentNoClose className="max-w-3xl bg-gray-900 text-white border-2 border-blue-500">
+      <DialogContentNoClose className="max-w-3xl border-2 border-gold bg-sidebar text-white">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -209,11 +209,11 @@ export function RewardRoulette({
             </DialogTitle>
           </DialogHeader>
 
-          <div ref={containerRef} className="relative mx-auto overflow-hidden h-44 bg-gray-800 rounded-lg border-2 border-gray-700 my-4">
+          <div ref={containerRef} className="relative mx-auto overflow-hidden h-44 bg-sidebar-accent rounded-xl border-2 border-sidebar-border my-4">
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-              <div className="h-full w-[4px] bg-orange-500 animate-pulse relative">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[20px] h-[5px] bg-orange-500"></div>
-                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[20px] h-[5px] bg-orange-500"></div>
+              <div className="h-full w-[4px] bg-gold animate-pulse relative">
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[20px] h-[5px] bg-gold"></div>
+                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[20px] h-[5px] bg-gold"></div>
               </div>
             </div>
 
@@ -255,7 +255,7 @@ export function RewardRoulette({
                       } : {}}
                     >
                       {cardQuantity > 1 && (
-                        <div className="absolute top-1 right-1 z-10 px-1.5 py-0.5 rounded-md bg-orange-500 text-white text-[10px] font-bold leading-none">
+                        <div className="absolute top-1 right-1 z-10 px-1.5 py-0.5 rounded-md bg-gold text-gold-foreground text-[10px] font-bold leading-none">
                           ×{cardQuantity}
                         </div>
                       )}
@@ -307,7 +307,7 @@ export function RewardRoulette({
                 >
                   {selectedReward.id > 0 ? (
                     <>
-                      <p className="text-green-400 font-medium text-lg">
+                      <p className="text-gold font-medium text-lg">
                         {(() => {
                           const q = getQuantity(
                             parseHabitChances(selectedReward.habit_chances)[key]
@@ -320,12 +320,12 @@ export function RewardRoulette({
                           );
                         })()}
                       </p>
-                      <p className="text-gray-400 text-sm mt-1">
+                      <p className="text-sidebar-foreground text-sm mt-1">
                         You'll find your reward in Rewards.
                       </p>
                     </>
                   ) : (
-                    <p className="text-amber-400 font-medium text-lg">
+                    <p className="text-gold font-medium text-lg">
                       Keep building habits - progress itself is a valuable reward!
                     </p>
                   )}
@@ -341,11 +341,8 @@ export function RewardRoulette({
                 >
                   <Button
                     onClick={onClose}
-                    className={`rounded-md font-bold ${
-                      selectedReward.id > 0
-                        ? "bg-green-600 hover:bg-green-700 text-white px-8 py-2"
-                        : "bg-amber-600 hover:bg-amber-700 text-white"
-                    }`}
+                    variant="gold"
+                    className="px-8"
                   >
                     Continue
                   </Button>

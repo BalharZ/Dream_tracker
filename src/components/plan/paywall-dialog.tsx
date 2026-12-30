@@ -69,7 +69,7 @@ export function PaywallDialog({ reason, onClose }: { reason: PaywallReason | nul
       <DialogContent className="max-w-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-500" />
+            <Crown className="h-5 w-5 text-gold-deep" />
             {copy.title}
           </DialogTitle>
           <DialogDescription>{copy.text}</DialogDescription>
@@ -85,7 +85,7 @@ export function PaywallDialog({ reason, onClose }: { reason: PaywallReason | nul
               )}
             >
               <div className="flex items-center gap-1.5 font-semibold">
-                {p.highlight ? <Sparkles className="h-4 w-4 text-primary" /> : <Crown className="h-4 w-4 text-amber-500" />}
+                {p.highlight ? <Sparkles className="h-4 w-4 text-primary" /> : <Crown className="h-4 w-4 text-gold-deep" />}
                 {p.name}
               </div>
               <div className="mt-2 text-3xl font-bold">{p.price}</div>
@@ -93,7 +93,7 @@ export function PaywallDialog({ reason, onClose }: { reason: PaywallReason | nul
               <ul className="mt-3 flex-1 space-y-1.5 text-sm">
                 {p.features.map((f) => (
                   <li key={f} className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                     {f}
                   </li>
                 ))}

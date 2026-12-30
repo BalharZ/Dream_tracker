@@ -20,6 +20,7 @@ import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Dumbbel
 import type { Habit } from "@shared/schema";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { habitColor } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { supabase } from "@/lib/supabase";
@@ -137,7 +138,7 @@ function TrendBadge({ now, before }: { now: number; before: number | null }) {
   const up = diff > 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={cn("inline-flex items-center text-xs font-medium", up ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400")}>
+    <span className={cn("inline-flex items-center text-xs font-medium", up ? "text-success" : "text-destructive")}>
       <Icon className="h-3.5 w-3.5" />
       {up ? "+" : ""}{diff} %
     </span>
@@ -210,10 +211,10 @@ function Overview({ habits, progress, onSelect }: {
             onClick={() => onSelect(habit.id)}
             className="group relative overflow-hidden rounded-xl border bg-card p-3 text-left transition-all hover:-translate-y-0.5 hover:shadow-md"
           >
-            <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: habit.color }} />
+            <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: habitColor(habit.color) }} />
             <div className="flex items-center gap-3 pl-1">
               <div className={isPro ? undefined : "blur-[4px]"} aria-hidden={!isPro}>
-                <Ring value={month.now} color={habit.color}>{pct(month.now)}</Ring>
+                <Ring value={month.now} color={habitColor(habit.color)}>{pct(month.now)}</Ring>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1">
@@ -221,7 +222,7 @@ function Overview({ habits, progress, onSelect }: {
                   <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-0.5 font-semibold" style={{ color: habit.color }} title="Habit strength">
+                  <span className="inline-flex items-center gap-0.5 font-semibold" style={{ color: habitColor(habit.color) }} title="Habit strength">
                     <Dumbbell className="h-3 w-3" />{Math.round(strength * 100)}%
                   </span>
                   <span className="inline-flex items-center gap-0.5"><Flame className="h-3 w-3 text-orange-500" />{streak}</span>
@@ -232,7 +233,7 @@ function Overview({ habits, progress, onSelect }: {
             </div>
             <div className={cn("mt-3 grid grid-cols-[repeat(28,minmax(0,1fr))] gap-[2px] pl-1", !isPro && "blur-[3px]")}>
               {last28.map((c) => (
-                <span key={c.date.toISOString()} className="aspect-square rounded-[2px]" style={cellStyle(c.state, habit.color)} />
+                <span key={c.date.toISOString()} className="aspect-square rounded-[2px]" style={cellStyle(c.state, habitColor(habit.color))} />
               ))}
             </div>
           </button>
@@ -282,7 +283,7 @@ function ChartTip({ active, payload, label, unit }: any) {
 function HabitDetail({ habit, values }: { habit: Habit; values: ValuesByDate }) {
   const { isPro } = usePlan();
   const [range, setRange] = useState(90);
-  const color = habit.color;
+  const color = habitColor(habit.color);
 
   const runs = useMemo(() => streakRuns(habit, values), [habit, values]);
   const current = computeStreak(habit, values);

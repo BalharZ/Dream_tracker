@@ -81,7 +81,7 @@ export function QuickRewards() {
         ) : earned.length ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {earned.map((reward) => (
-              <div key={reward.id} className="rounded-lg border overflow-hidden">
+              <div key={reward.id} className="overflow-hidden rounded-xl border">
                 <div className="aspect-square bg-muted flex items-center justify-center overflow-hidden">
                   {reward.image ? (
                     <img
@@ -104,6 +104,7 @@ export function QuickRewards() {
                   </div>
                   <Button
                     size="sm"
+                    variant="gold"
                     className="w-full"
                     onClick={() => setSelected(reward)}
                   >

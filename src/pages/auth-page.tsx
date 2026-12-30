@@ -39,7 +39,7 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-navy/20 to-secondary/20 flex items-center justify-center p-4">
       <Card className="w-full max-w-4xl grid md:grid-cols-2 gap-6 p-6">
         <div className="flex flex-col justify-center space-y-6">
           <div className="space-y-2">
@@ -63,7 +63,7 @@ export default function AuthPage() {
         </div>
 
         <div className="hidden md:block relative">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary to-secondary opacity-20 rounded-lg" />
+          <div className="absolute inset-0 bg-gradient-to-br from-navy to-secondary opacity-20 rounded-lg" />
           <div className="relative p-6 text-center space-y-4">
             <h2 className="text-2xl font-semibold">Why LifeVoyage?</h2>
             <ul className="text-left space-y-2">
@@ -309,7 +309,7 @@ export function UpdatePasswordScreen() {
   const form = useForm({ defaultValues: { password: "" } });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-navy/20 to-secondary/20 flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-6">
         <div className="space-y-2 mb-6">
           <h1 className="text-2xl font-bold">Set a new password</h1>
