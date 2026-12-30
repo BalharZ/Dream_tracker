@@ -115,6 +115,16 @@ export async function ensureExactAlarmPermission(): Promise<boolean> {
   }
 }
 
+// S82: one reminder operation at a time. A sync still running with the old
+// habit list used to re-schedule a habit right after its delete cancelled it,
+// and two syncs at once could drop its id from the remembered ones.
+let queue: Promise<void> = Promise.resolve();
+function enqueue(job: () => Promise<void>): Promise<void> {
+  const run = queue.then(job);
+  queue = run.catch((err) => console.error("Reminder update failed:", err));
+  return run;
+}
+
 function parseTime(time: string | null): { hour: number; minute: number } {
   const [h, m] = (time || "08:00").split(":");
   return { hour: Number(h) || 8, minute: Number(m) || 0 };
@@ -365,7 +375,7 @@ function buildHabitNotifications(habit: Habit, content: HabitContent | undefined
 // Uses the picture-capable native plugin when the APK bundles it; otherwise
 // falls back to the text-only LocalNotifications rolling buffer.
 async function scheduleOne(habit: Habit, content: HabitContent | undefined): Promise<void> {
-  await cancelHabitReminder(habit.id);
+  await cancelHabitReminderNow(habit.id);
 
   if (useNativeReminder()) {
     const { hour, minute } = parseTime(habit.notify_time);
@@ -427,7 +437,11 @@ async function scheduleOne(habit: Habit, content: HabitContent | undefined): Pro
  * existing reminders first, then lays down a fresh rolling buffer of exact
  * one-shot notifications carrying the dream's motivation.
  */
-export async function scheduleHabitReminder(habit: Habit): Promise<void> {
+export function scheduleHabitReminder(habit: Habit): Promise<void> {
+  return enqueue(() => scheduleHabitReminderNow(habit));
+}
+
+async function scheduleHabitReminderNow(habit: Habit): Promise<void> {
   if (!isNativeApp()) return;
 
   const granted = await ensureNotificationPermission();
@@ -438,7 +452,11 @@ export async function scheduleHabitReminder(habit: Habit): Promise<void> {
 }
 
 /** Cancel all device reminders for one habit. No-op in the browser. */
-export async function cancelHabitReminder(habitId: number): Promise<void> {
+export function cancelHabitReminder(habitId: number): Promise<void> {
+  return enqueue(() => cancelHabitReminderNow(habitId));
+}
+
+async function cancelHabitReminderNow(habitId: number): Promise<void> {
   if (!isNativeApp()) return;
   // Always clear the LocalNotifications rolling buffer + legacy single id — this
   // also cleans up reminders left by an older build after upgrading to the
@@ -464,11 +482,18 @@ export async function cancelHabitReminder(habitId: number): Promise<void> {
  * devices, and — importantly — so the rolling buffer of exact one-shot
  * notifications is topped up before it runs out.
  */
-export async function syncHabitReminders(
+export function syncHabitReminders(
   habits: Habit[],
   options: { weeklyReview?: boolean } = {},
 ): Promise<void> {
+  return enqueue(() => syncHabitRemindersNow(habits, options));
+}
+
+async function syncHabitRemindersNow(habits: Habit[], options: { weeklyReview?: boolean }): Promise<void> {
   if (!isNativeApp()) return;
+  // First and on its own: a failure in the steps below must not keep the
+  // alarms of deleted habits alive.
+  await cancelOrphanNativeReminders(habits);
   try {
     const pending = await LocalNotifications.getPending();
     // All notification ids that the current habits legitimately own.
@@ -488,8 +513,6 @@ export async function syncHabitReminders(
     if (stale.length > 0) {
       await LocalNotifications.cancel({ notifications: stale.map((id) => ({ id })) });
     }
-
-    await cancelOrphanNativeReminders(habits, wanted);
 
     // Re-lay the rolling buffer for every habit that wants reminders. Resolve
     // the dream motivation for all of them in one batch first.
@@ -515,7 +538,8 @@ export async function syncHabitReminders(
 // no current habit wants. The first run after this fix also sweeps ids 1..N
 // once, to catch alarms left behind before ids were remembered.
 const NATIVE_IDS_KEY = "nativeReminderIds";
-const SWEEP_KEY = "nativeReminderSweep.v1";
+// v2 (S82): sweep once more, v1 could lose track of an alarm (see enqueue).
+const SWEEP_KEY = "nativeReminderSweep.v2";
 const SWEEP_MARGIN = 300;
 
 function readNativeIds(): Set<number> {
@@ -533,10 +557,10 @@ function rememberNativeId(id: number): void {
   localStorage.setItem(NATIVE_IDS_KEY, JSON.stringify(Array.from(ids)));
 }
 
-async function cancelOrphanNativeReminders(habits: Habit[], wanted: Set<number>): Promise<void> {
+async function cancelOrphanNativeReminders(habits: Habit[]): Promise<void> {
   if (!useNativeReminder()) return;
-  // Native alarms use the habit id itself (wanted holds the rolling-buffer ids).
-  const keep = new Set(habits.filter((h) => wanted.has(h.id * 100)).map((h) => h.id));
+  // Native alarms use the habit id itself.
+  const keep = new Set(habits.filter((h) => h.notify && h.notify_time && !h.archived_at).map((h) => h.id));
   const known = readNativeIds();
   const candidates = new Set(known);
   if (!localStorage.getItem(SWEEP_KEY)) {

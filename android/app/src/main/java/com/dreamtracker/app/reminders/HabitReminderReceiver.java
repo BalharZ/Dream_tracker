@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.dreamtracker.app.R;
+import com.dreamtracker.app.widget.ReminderCheck;
 
 import java.io.File;
 import java.util.Calendar;
@@ -69,6 +70,11 @@ public class HabitReminderReceiver extends BroadcastReceiver {
             @Override
             public void run() {
                 try {
+                    // S82: the habit may have been deleted on the web or in another app.
+                    if (ReminderCheck.isGone(context, id)) {
+                        HabitReminderScheduler.cancel(context, id);
+                        return;
+                    }
                     postNotification(context, id, title, showBody, showImageUrl, showImagePath);
                 } catch (Throwable t) {
                     // Never let a reminder crash the receiver.

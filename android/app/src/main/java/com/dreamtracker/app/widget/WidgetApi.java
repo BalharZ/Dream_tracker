@@ -51,11 +51,15 @@ final class WidgetApi {
 
   /** Synchronous PostgREST RPC call — only call off the main thread. */
   static String rpc(Config cfg, String fn, JSONObject body) throws Exception {
+    return rpc(cfg, fn, body, 8000);
+  }
+
+  static String rpc(Config cfg, String fn, JSONObject body, int timeoutMs) throws Exception {
     URL url = new URL(cfg.url + "/rest/v1/rpc/" + fn);
     HttpURLConnection conn = (HttpURLConnection) url.openConnection();
     try {
-      conn.setConnectTimeout(8000);
-      conn.setReadTimeout(8000);
+      conn.setConnectTimeout(timeoutMs);
+      conn.setReadTimeout(timeoutMs);
       conn.setRequestMethod("POST");
       conn.setRequestProperty("Content-Type", "application/json");
       conn.setRequestProperty("apikey", cfg.anonKey);
