@@ -13,7 +13,7 @@ export interface ImageResults {
 }
 export class SearchLimitError extends Error {}
 
-const CACHE_KEY = "image-search";
+const CACHE_KEY = "photo-search";
 const CACHE_SIZE = 40;
 /** Photo links from Pixabay stop working after 24 hours, and the server keeps them up to 12. */
 const CACHE_MS = 10 * 60 * 60 * 1000;

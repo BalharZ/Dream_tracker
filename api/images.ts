@@ -11,6 +11,7 @@ interface Hit {
   tags: string;
   user: string;
   webformatURL: string;
+  largeImageURL: string;
 }
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -46,7 +47,7 @@ async function search(params: URLSearchParams) {
       hits.map((h) => ({
         id: `x${h.id}`,
         thumb: h.webformatURL.replace("_640", "_340"),
-        url: h.webformatURL.replace("_640", "_960"),
+        url: h.largeImageURL,
         alt: h.tags,
         author: h.user,
       })),
