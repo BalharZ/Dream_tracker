@@ -364,6 +364,18 @@ function HabitsPage() {
         <CardContent className="p-0 sm:p-6">
           <div className="flex items-center justify-between mb-2 px-4 pt-4 sm:px-0 sm:pt-0">
             <h2 className="text-lg font-semibold">History</h2>
+            <div className="flex gap-2">
+              {archivedHabits.length > 0 && (
+                <Button variant="outline" size="sm" onClick={() => setArchiveOpen(true)}>
+                  <Archive />
+                  Archive ({archivedHabits.length})
+                </Button>
+              )}
+              <Button variant="outline" size="sm" onClick={() => setStatsOpen(true)}>
+                <BarChart3 />
+                Stats
+              </Button>
+            </div>
           </div>
 
           <div className="relative">
@@ -547,34 +559,23 @@ function HabitsPage() {
                   </div>
                 ))}
               </div>
+              {/* Older days wait at the end of the table, where you run out of them. */}
+              <button
+                type="button"
+                className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-l bg-muted/40 px-2 text-center text-sm font-semibold text-primary transition-colors hover:bg-accent"
+                onClick={() => {
+                  // S58: Free shows the last 3 months; more history is Pro.
+                  if (!isPro && numberOfDays + 30 > FREE_LIMITS.historyDays) {
+                    openPaywall("history");
+                    return;
+                  }
+                  setNumberOfDays((prev) => prev + 30);
+                }}
+              >
+                <ChevronRight className="h-6 w-6" />
+                Show older days
+              </button>
             </div>
-          </div>
-
-          <div className="flex flex-wrap justify-end gap-2 mt-4 px-4 pb-4 sm:px-0 sm:pb-0">
-            {archivedHabits.length > 0 && (
-              <Button variant="outline" onClick={() => setArchiveOpen(true)}>
-                <Archive className="h-4 w-4 mr-2" />
-                Archive ({archivedHabits.length})
-              </Button>
-            )}
-            <Button variant="outline" onClick={() => setStatsOpen(true)}>
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Stats
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                // S58: Free shows the last 3 months; more history is Pro.
-                if (!isPro && numberOfDays + 30 > FREE_LIMITS.historyDays) {
-                  openPaywall("history");
-                  return;
-                }
-                setNumberOfDays(prev => prev + 30);
-              }}
-            >
-              <ChevronRight className="h-4 w-4 mr-2" />
-              Load more history
-            </Button>
           </div>
         </CardContent>
       </Card>
