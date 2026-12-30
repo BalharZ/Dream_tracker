@@ -21,15 +21,8 @@ export default function HomePage() {
   });
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold mb-2">Welcome back!</h1>
-        <p className="text-muted-foreground">
-          Track your progress and achieve your dreams
-        </p>
-      </div>
-
-      <TodayHabits />
+    <div className="space-y-5">
+      <TodayHabits dreams={dreams} dreamsLoading={dreamsLoading} />
 
       <WeekReviewCard />
 

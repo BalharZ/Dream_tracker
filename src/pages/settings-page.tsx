@@ -2,9 +2,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
-import { openExternalUrl } from "@/lib/local-notifications";
+import { downloadLatestApk } from "@/lib/app-update";
 import { useEffect, useState } from "react";
-import { getNativeAppVersion } from "@/lib/widget-refresh";
+import { getNativeAppInfo, type NativeAppInfo } from "@/lib/widget-refresh";
 import {
   CloudUpload,
   Crown,
@@ -23,11 +23,7 @@ import { DeleteAccountButton } from "@/components/account/delete-account-button"
 import { useToast } from "@/hooks/use-toast";
 import { exportUserData } from "@/lib/export-data";
 import { FREE_LIMITS, usePlan, type Plan } from "@/hooks/use-plan";
-import { FEATURES, IS_DEV_CHANNEL, isOwner } from "@/lib/channel";
-
-// Served from public/ by Vercel; the native shell loads the live site so the
-// download button only makes sense in a regular browser.
-const ANDROID_APK_URL = "/DreamTracker.apk";
+import { ANDROID_APK_NAME, ANDROID_APK_URL, FEATURES, IS_DEV_CHANNEL, isOwner } from "@/lib/channel";
 
 // S59: nicer exports are Pro — shown greyed out next to the free JSON.
 const PRO_EXPORTS = [
@@ -60,9 +56,11 @@ export default function SettingsPage() {
   };
   const isNative = Capacitor.isNativePlatform();
   // S79: which APK is installed ("1.0.79"); null = older than S79.
-  const [appVersion, setAppVersion] = useState<string | null | undefined>(undefined);
+  const [appInfo, setAppInfo] = useState<NativeAppInfo | null | undefined>(undefined);
+  // S86: Google Play updates its own installs, our APK must not be offered there.
+  const fromPlay = appInfo?.installer === "com.android.vending";
   useEffect(() => {
-    if (isNative) getNativeAppVersion().then(setAppVersion);
+    if (isNative) getNativeAppInfo().then(setAppInfo);
   }, [isNative]);
 
   return (
@@ -197,24 +195,21 @@ export default function SettingsPage() {
                 </p>
               </div>
               <div className="space-y-1">
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={() =>
-                    openExternalUrl(`${window.location.origin}${ANDROID_APK_URL}?v=${Date.now()}`)
-                  }
-                >
-                  <Download className="mr-2 h-5 w-5" />
-                  Download latest app
-                </Button>
-                <p className="text-xs text-muted-foreground">
-                  Opens your browser to download &amp; install the newest app.
-                  Needed only after updates that change the app itself (like
-                  notifications or the widget).
-                </p>
-                {appVersion !== undefined && (
+                {!fromPlay && (
+                  <>
+                    <Button variant="outline" className="w-full justify-start" onClick={downloadLatestApk}>
+                      <Download className="mr-2 h-5 w-5" />
+                      Download latest app
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      Opens your browser to download &amp; install the newest app.
+                      The app tells you when a new version is out.
+                    </p>
+                  </>
+                )}
+                {appInfo !== undefined && (
                   <p className="text-xs text-muted-foreground">
-                    Installed app: {appVersion ? `v${appVersion}` : "older version — please update"}
+                    Installed app: {appInfo?.versionName ? `v${appInfo.versionName}` : "older version — please update"}
                   </p>
                 )}
               </div>
@@ -222,7 +217,7 @@ export default function SettingsPage() {
           ) : (
             <div className="space-y-1">
               <Button variant="outline" className="w-full justify-start" asChild>
-                <a href={ANDROID_APK_URL} download="LifeVoyage.apk">
+                <a href={ANDROID_APK_URL} download={ANDROID_APK_NAME}>
                   <Download className="mr-2 h-5 w-5" />
                   Get Android app
                 </a>

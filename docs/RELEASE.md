@@ -101,6 +101,7 @@ cd android
 
 - Pokud `gradlew.bat` spadne na „Unable to access jarfile …Northstar Goals\gradle…“ (kvůli „&“ v cestě), spustit wrapper přímo: `& "$env:JAVA_HOME\bin\java.exe" -classpath "gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain assembleLiveDebug`.
 
+- S86: vlastní upozornění na nové APK se u instalací z Google Play nesmí ukázat (pravidla Play). Hlídá to `installer` v `HabitsWidgetPlugin.getInfo`; balíček pro Play proto musí být sestavený až z kódu od S86.
 - Před každým nahráním do Play Console zvýšit `versionCode` v `android/app/build.gradle` (teď 1) a podle potřeby `versionName`.
 - Cesta k projektu obsahuje „&“, a na tom na Windows padá `npx cap …`. Volat CLI přímo: `node node_modules/@capacitor/cli/bin/capacitor sync`.
 

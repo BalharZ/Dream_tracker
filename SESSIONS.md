@@ -51,7 +51,12 @@
    - Předloha `scripts/icon/lifevoyage.svg`, všechny velikosti vyrobí `python scripts/generate-icons.py` (web, Android, Dev, úvodní obrazovka).
    - Úvodní obrazovka už neukazuje logo Capacitoru, oznámení mají vlastní siluetu `ic_stat_lifevoyage`.
    - *Ověřeno:* `tsc`, `vite build`, emulátor (start, plocha, oznámení). *Zbývá:* nahrát ikonu do Google Cloud (branding) a do Play Console, telefon majitele.
-   - Rozpracováno: nový vzhled domovské obrazovky, návrhy A (světlá) a B (tmavá) v `docs/design-navrhy/`.
+14. **S86 Nový vzhled domovské obrazovky (návrh A, „Denní plavba“)** — kód 2026-12-30.
+   - Nové `voyage-hero.tsx`; `today-habits.tsx` počítá dnešní kroky (bez zvyků k odnaučení; N× týdně/měsíčně jen dokud není splněná kvóta) a nabízí další krok. Loď pluje k nesplněnému snu s nejvíc aktivními zvyky.
+   - Spodní menu, logo a stažení APK jen v Settings (a na přihlašovací stránce).
+   - Upozornění na novou verzi (`app-update-prompt.tsx`, `lib/app-update.ts`): appka porovná svou verzi s `/app-version.json`, který Vite vyrobí z `versionName` v `android/app/build.gradle`. Proto se `versionName` smí zvýšit jen spolu s novým `public/DreamTracker.apk`. „Later“ platí do zítřka.
+   - Nativní `getInfo` nově vrací `installer`; instalace z Google Play se tak neupozorňují. V APK 1.0.85 to ještě není, dostane se to do příštího sestavení.
+   - Zbývá sladit Dreams, Goals, Rewards, Habits. Návrhy v `docs/design-navrhy/`.
 13. **Majitel, k ověření:** (a) APK 1.0.84: zvyk smazaný na počítači nepřipomene; (b) nahrání obrázku ke snu (S83) a smazání zkušebního účtu, který ho má; (c) přihlášení přes Google na webu a v appce (S76); (d) uložení negativního zvyku (S80); (e) Privacy Policy slibuje smazání záloh do 30 dnů, porovnat s nastavením Supabase.
 
 Odloženo: Coach + AI (S64/S65) — kód je v `main`, vypnutý přes `FEATURES.coach`.

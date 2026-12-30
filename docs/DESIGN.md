@@ -42,3 +42,10 @@ Všechny dialogy jdou přes `DialogContent` z `src/components/ui/dialog.tsx`:
 - Obsah má boční okraj 16 px (`p-4`), od `sm` 24 px.
 - Spodní navigace: aktivní položka má zlatou „pilulku" za ikonou.
 - Vodorovně posuvné řady (karty snů) používají `-mx-4 px-4` + `snap-x`.
+
+## Domovská obrazovka: plavba (S86)
+- Nahoře `VoyageHero`: loď z ikony pluje ke hvězdě (sen) podle počtu dnes splněných zvyků. Pod ní „Next step“ s jedním zlatým tlačítkem, pak seznam zvyků.
+- Mobilní horní lišta je `bg-sidebar` a plynule navazuje na noční oblohu. Zbytek appky zůstává světlý.
+- Logo na tmavých lištách = samotná loď (`BoatMark`), dlaždice ikony by tam splývala.
+- Spodní menu: aktivní položka = ikona vyplněná zlatě (`fill-gold`) a tučný popisek, bez kolečka na pozadí. Ikona zvyků je `CircleCheck`.
+- Řádky zvyků: barva zvyku jen jako tečka, text tmavý, splněno = zlatá fajfka.

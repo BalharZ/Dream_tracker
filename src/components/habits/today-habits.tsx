@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-import { Check, Repeat2 } from "lucide-react";
-import { Habit, Goal, Reward, isActiveHabit } from "@shared/schema";
+import { Check, CircleCheck } from "lucide-react";
+import { Dream, Habit, Goal, Reward, isActiveHabit } from "@shared/schema";
 import { supabase } from "@/lib/supabase";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -17,6 +17,7 @@ import { recomputeProgress } from "@/lib/progress";
 import { applySnowballGrowth } from "@/lib/snowball";
 import { syncHabitReminders } from "@/lib/local-notifications";
 import { habitFrequency, periodDoneCount, periodStart, weekStart } from "@/lib/frequency";
+import { VoyageHero } from "@/components/habits/voyage-hero";
 import { RewardRoulette } from "@/components/habits/reward-roulette";
 import { claimDailyReward, invalidateHabitData } from "@/lib/habit-sync";
 import { dayMet, isQuitHabit, limitLabel, QUIT_COLORS, quitDayState } from "@/lib/habit-direction";
@@ -27,8 +28,11 @@ import { cn } from "@/lib/utils";
  * the exact same progress pipeline as the Habits page (upsert progress, update
  * the habit, recompute the goal/dream cascade) and, when the target is reached,
  * opens the same reward roulette.
+ *
+ * S86: also draws the voyage on top (boat = today's finished habits) and the
+ * next step, because both need the on-screen values before their save lands.
  */
-export function TodayHabits() {
+export function TodayHabits({ dreams, dreamsLoading }: { dreams?: Dream[]; dreamsLoading: boolean }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const { isPro } = usePlan();
@@ -288,12 +292,62 @@ export function TodayHabits() {
     return goals?.some((goal) => goal.id === habit.goal_id);
   });
 
+  // S86: today's steps. Habits to quit are judged after the day ends, and an
+  // N× per week / month habit with its quota met needs nothing more today.
+  const steps = visibleHabits.filter((habit) => !isQuitHabit(habit)).map((habit) => {
+    const value = toNumber(values[habit.id] ?? 0);
+    const freq = habitFrequency(habit);
+    const done = value >= habit.target_value;
+    const quotaMet =
+      freq.kind !== "daily" &&
+      periodDoneCount(habit, freq, periodProgress?.[habit.id] || {}, today, { date: dateStr, value }) >= freq.times;
+    return { habit, value, done, due: done || !quotaMet };
+  }).filter((step) => step.due);
+  const nextStep = todayProgress && periodProgress ? steps.find((step) => !step.done) : undefined;
+
+  // The boat sails to the unfinished dream with the most active habits.
+  const dreamIdOf = (habit: Habit) => goals?.find((goal) => goal.id === habit.goal_id)?.dream_id;
+  const habitCount = (dream: Dream) => visibleHabits.filter((habit) => dreamIdOf(habit) === dream.id).length;
+  const heroDream = [...(dreams || [])].sort(
+    (a, b) => Number((a.progress || 0) >= 100) - Number((b.progress || 0) >= 100) || habitCount(b) - habitCount(a),
+  )[0];
+
   return (
+    <>
+    {isLoading || dreamsLoading ? (
+      <Skeleton className="-mx-4 -mt-6 h-[260px] rounded-none sm:mx-0 sm:mt-0 sm:rounded-2xl" />
+    ) : (
+      <VoyageHero dream={heroDream} done={steps.filter((step) => step.done).length} total={steps.length} />
+    )}
+
+    {nextStep && (
+      <section className="flex items-center gap-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-card">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-primary-foreground/75">Next step</p>
+          <h2 className="break-words text-lg font-semibold leading-snug">{nextStep.habit.name}</h2>
+          <p className="text-sm text-primary-foreground/75">
+            {nextStep.value > 0
+              ? `${nextStep.value} of ${nextStep.habit.target_value} ${nextStep.habit.unit}`
+              : `${nextStep.habit.target_value} ${nextStep.habit.unit}`}
+          </p>
+        </div>
+        <Button
+          variant="gold"
+          className="shrink-0"
+          onClick={() => markDone(nextStep.habit)}
+          aria-label={`Mark ${nextStep.habit.name} done`}
+        >
+          <Check className="mr-1.5 h-4 w-4" />
+          Done
+        </Button>
+      </section>
+    )}
+
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2">
-          <Repeat2 className="h-5 w-5 text-primary" />
-          Today's Habits
+          <CircleCheck className="h-5 w-5 text-primary" />
+          Today's habits
         </CardTitle>
         <span className="text-sm text-muted-foreground">{format(today, "EEEE, MMM d")}</span>
       </CardHeader>
@@ -305,7 +359,7 @@ export function TodayHabits() {
             ))}
           </div>
         ) : visibleHabits.length ? (
-          <div className="space-y-3">
+          <div className="divide-y">
             {visibleHabits.map((habit) => {
               if (isQuitHabit(habit)) {
                 return (
@@ -337,16 +391,13 @@ export function TodayHabits() {
               return (
                 <div
                   key={habit.id}
-                  className="rounded-lg p-3 space-y-2"
-                  style={{
-                    backgroundColor: `${habit.color}10`,
-                    borderLeft: `4px solid ${habit.color}`,
-                  }}
+                  className="space-y-2 py-3 first:pt-0 last:pb-0 sm:flex sm:items-center sm:gap-6 sm:space-y-0"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 sm:flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="font-medium text-sm break-words" style={{ color: habit.color }}>
-                        {habit.name}
+                      <div className="flex min-w-0 items-baseline gap-2 font-semibold">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: habit.color }} />
+                        <span className="min-w-0 break-words">{habit.name}</span>
                       </div>
                       {periodDone !== null && freq.kind !== "daily" && (
                         <span
@@ -363,11 +414,11 @@ export function TodayHabits() {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="pl-[18px] text-xs text-muted-foreground">
                       Target: {habit.target_value} {habit.unit}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 sm:w-72 sm:shrink-0">
                     <NumberStepper
                       value={value}
                       onChange={(v) => handleChange(habit, v)}
@@ -379,9 +430,8 @@ export function TodayHabits() {
                     />
                     <Button
                       size="icon"
-                      variant={done ? "default" : "outline"}
+                      variant={done ? "gold" : "outline"}
                       className="shrink-0"
-                      style={done ? { backgroundColor: habit.color } : undefined}
                       onClick={() => markDone(habit)}
                       aria-label={`Mark ${habit.name} done`}
                       title="Mark target reached"
@@ -418,6 +468,7 @@ export function TodayHabits() {
         />
       )}
     </Card>
+    </>
   );
 }
 
@@ -496,15 +547,15 @@ function QuitHabitRow({
 
   return (
     <div
-      className="rounded-lg p-3 space-y-2"
-      style={{ backgroundColor: `${habit.color}10`, borderLeft: `4px solid ${habit.color}` }}
+      className="space-y-2 py-3 first:pt-0 last:pb-0"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-medium text-sm break-words" style={{ color: habit.color }}>
-            🚭 {habit.name}
+          <div className="flex min-w-0 items-baseline gap-2 font-semibold">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: habit.color }} />
+            <span className="min-w-0 break-words">🚭 {habit.name}</span>
           </div>
-          <div className="text-xs text-muted-foreground">Limit: {limitLabel(habit)} a day</div>
+          <div className="pl-[18px] text-xs text-muted-foreground">Limit: {limitLabel(habit)} a day</div>
         </div>
         <div className="flex shrink-0 gap-1" role="radiogroup" aria-label="Which day">
           {[

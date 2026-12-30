@@ -43,6 +43,12 @@ public class HabitsWidgetPlugin extends Plugin {
           .getPackageInfo(getContext().getPackageName(), 0);
       r.put("versionName", p.versionName);
       r.put("versionCode", androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(p));
+      // S86: Google Play installs update through Play only, never via our APK.
+      String pkg = getContext().getPackageName();
+      android.content.pm.PackageManager pm = getContext().getPackageManager();
+      r.put("installer", android.os.Build.VERSION.SDK_INT >= 30
+          ? pm.getInstallSourceInfo(pkg).getInstallingPackageName()
+          : pm.getInstallerPackageName(pkg));
     } catch (Exception ignored) {
     }
     call.resolve(r);

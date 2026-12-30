@@ -6,7 +6,14 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 // APKs older than the plugin, so it is always safe to call.
 interface HabitsWidgetPlugin {
   refresh(): Promise<void>;
-  getInfo(): Promise<{ versionName?: string; versionCode?: number }>;
+  getInfo(): Promise<NativeAppInfo>;
+}
+
+/** installer = package that installed the app (S86; "com.android.vending" = Google Play). */
+export interface NativeAppInfo {
+  versionName?: string;
+  versionCode?: number;
+  installer?: string;
 }
 
 const HabitsWidget = registerPlugin<HabitsWidgetPlugin>("HabitsWidget");
@@ -19,14 +26,13 @@ export function refreshHabitsWidget(): void {
 }
 
 /**
- * S79: version of the installed Android app ("1.0.79"), or null in the browser
- * and in APKs from before S79 (those have no getInfo — i.e. outdated).
+ * S79: what is installed on the phone, or null in the browser and in APKs from
+ * before S79 (those have no getInfo — i.e. outdated).
  */
-export async function getNativeAppVersion(): Promise<string | null> {
+export async function getNativeAppInfo(): Promise<NativeAppInfo | null> {
   if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("HabitsWidget")) return null;
   try {
-    const info = await HabitsWidget.getInfo();
-    return info.versionName ?? null;
+    return await HabitsWidget.getInfo();
   } catch {
     return null;
   }
