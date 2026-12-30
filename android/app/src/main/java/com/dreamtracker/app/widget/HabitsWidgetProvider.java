@@ -53,7 +53,7 @@ public class HabitsWidgetProvider extends AppWidgetProvider {
     views.setPendingIntentTemplate(R.id.widget_list, actionPI);
 
     // The whole header bar (title + ⟳) refreshes; it no longer opens the app,
-    // so a slightly-off tap on ⟳ doesn't launch Northstar (owner 2026-12-12).
+    // so a slightly-off tap on ⟳ doesn't launch LifeVoyage (owner 2026-12-12).
     Intent refresh = new Intent(context, HabitsWidgetProvider.class).setAction(ACTION_REFRESH);
     PendingIntent refreshPI = PendingIntent.getBroadcast(
         context, 1, refresh,

@@ -145,7 +145,7 @@ function Brand({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
       <img src="/icons/icon-512.png" alt="" className="h-8 w-8 rounded-lg shadow-sm" />
-      <span className="font-display text-xl font-bold tracking-tight">Northstar</span>
+      <span className="font-display text-xl font-bold tracking-tight">LifeVoyage</span>
       {/* Tells the test app / preview apart from the store version. */}
       {IS_DEV_CHANNEL && (
         <span className="rounded bg-orange-500 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">

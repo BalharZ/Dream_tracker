@@ -1,4 +1,4 @@
-"""Northstar app icon generator.
+"""LifeVoyage app icon generator.
 
 Draws the icon with Pillow (no SVG renderer needed) and writes every size the
 web app and the Android launcher use. Motif: a four-point north star with a

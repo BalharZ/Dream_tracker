@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Northstar design tokens — see docs/DESIGN.md. Colours come from the
+    /* LifeVoyage design tokens — see docs/DESIGN.md. Colours come from the
        app icon: night-sky navy, north-star gold, trail sky-blue. */
     --background: 228 33% 97%;
     --foreground: 228 45% 13%;

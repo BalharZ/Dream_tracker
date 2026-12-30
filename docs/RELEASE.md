@@ -1,4 +1,4 @@
-# Northstar — ostrá a vývojová verze, cesta na Google Play
+# LifeVoyage (dříve Northstar) — ostrá a vývojová verze, cesta na Google Play
 
 > Založeno 2026-12-12 (S73). Zdroj pravdy pro to, jak se vyvíjí, testuje a vydává.
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | Git větev | `main` | `dev` |
 | Web | https://dream-tracker-ochre.vercel.app | https://dream-tracker-git-dev-balharzs-projects.vercel.app |
-| Android appka | **Northstar** `com.dreamtracker.app` (později z Google Play) | **Northstar Dev** `com.dreamtracker.app.dev`, oranžové DEV v ikoně |
+| Android appka | **LifeVoyage** `com.dreamtracker.app` (později z Google Play) | **Northstar Dev** `com.dreamtracker.app.dev`, oranžové DEV v ikoně |
 | Stažení APK | `/DreamTracker.apk` na ostrém webu | `/NorthstarDev.apk` na vývojovém webu |
 | Coach, Pro + AI | skryté | zapnuté |
 | Testovací přepínač plánu | jen účet majitele (`balharzdenek@gmail.com`) | všichni |
@@ -47,7 +47,7 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 2. ~~**Cílové Android API.**~~ ✅ S74: Capacitor 8, cílové API 36. Majitel otestuje nové APK na telefonu.
 3. ~~**Podpisový klíč pro vydání** a balíček `.aab`~~ ✅ S74: klíč vytvořen, `.aab` se staví (viz §5). **Majitel musí klíč zálohovat** (ztráta = konec aktualizací; Play App Signing to zmírní).
 4. **Právní texty:** doplnit `[TODO]` v `public/privacy.html` a `public/terms.html` (firma, IČO, adresa, e-mail).
-5. **Název appky:** rozhodnout (`docs/NAMING.md`). „Northstar“ jako habit tracker na Google Play už existuje.
+5. ~~**Název appky**~~ ✅ LifeVoyage (S84, `docs/NAMING.md`).
 6. **Obsah obchodu:** ikona 512×512, grafika 1024×500, aspoň 2 screenshoty telefonu, krátký a dlouhý popis, kategorie, hodnocení obsahu, formulář Data safety, kontakt.
 7. **Smazání účtu:** Google vyžaduje, aby šel účet smazat z appky i přes webový odkaz. Kód hotový (S75): v appce Nastavení → Delete account, na webu `/delete-account` (tuhle adresu dát do Data safety). SQL spuštěno 2026-12-30.
 

@@ -38,17 +38,17 @@ export async function exportUserData(userId: string, email: string | undefined):
   for (const t of TABLES) data[t] = await readAll(t, userId);
 
   const json = JSON.stringify(
-    { app: "Northstar", exported_at: new Date().toISOString(), account: email ?? null, data },
+    { app: "LifeVoyage", exported_at: new Date().toISOString(), account: email ?? null, data },
     null,
     2,
   );
-  const name = `northstar-export-${format(new Date(), "yyyy-MM-dd")}.json`;
+  const name = `lifevoyage-export-${format(new Date(), "yyyy-MM-dd")}.json`;
   const file = new File([json], name, { type: "application/json" });
 
   // Android WebView can't download blobs; hand the file to the share sheet
   // (save to Files / Drive / e-mail) where that's supported.
   if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-    await navigator.share({ files: [file], title: "Northstar data export" });
+    await navigator.share({ files: [file], title: "LifeVoyage data export" });
     return;
   }
   const url = URL.createObjectURL(file);

@@ -92,7 +92,7 @@ export function CoachChat() {
 
   useEffect(() => {
     if (messages.length === 0) {
-      setMessages([{ from: "coach", text: "Hi! I'm your Northstar coach. What would you like to do?" }]);
+      setMessages([{ from: "coach", text: "Hi! I'm your LifeVoyage coach. What would you like to do?" }]);
     }
   }, [messages.length]);
 
@@ -132,7 +132,7 @@ export function CoachChat() {
         ] as const
       ).find(([kind, n]) => n >= FREE_LIMITS[kind]);
       if (full) {
-        say(coach(`You've used all the ${full[0]} of the Free plan. Free is for trying Northstar out — go Pro for unlimited.`));
+        say(coach(`You've used all the ${full[0]} of the Free plan. Free is for trying LifeVoyage out — go Pro for unlimited.`));
         openPaywall(full[2]);
         return;
       }

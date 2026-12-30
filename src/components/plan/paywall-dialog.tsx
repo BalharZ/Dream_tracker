@@ -29,7 +29,7 @@ const HEADLINES: Record<PaywallReason, { title: string; text: string }> = {
   "ai-coach": { title: "Meet your AI coach", text: "Break dreams into goals, plan your week and get a weekly review — with Pro + AI." },
   "ai-images": { title: "Picture your dream", text: "Generate images of your dream — even you, at your goal — with Pro + AI." },
   reminders: { title: "Smarter reminders", text: "A weekly review of your habits every Sunday, plus motivational reminders — with Pro." },
-  upgrade: { title: "Go further with Northstar Pro", text: "Unlimited dreams, goals, habits and rewards, full stats, weekly review and exports." },
+  upgrade: { title: "Go further with LifeVoyage Pro", text: "Unlimited dreams, goals, habits and rewards, full stats, weekly review and exports." },
 };
 
 // Prices from docs/MONETIZATION.md §2 — shown for the test build only; real

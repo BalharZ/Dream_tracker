@@ -18,7 +18,7 @@ export default function DeleteAccountPage() {
     <div className="mx-auto w-full max-w-2xl p-4">
       <Card className="space-y-6 p-6">
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold">Delete your Northstar account</h1>
+          <h1 className="text-2xl font-bold">Delete your LifeVoyage account</h1>
           <p className="text-muted-foreground">
             You can delete your account here or in the app. You don't need to have the app installed.
           </p>

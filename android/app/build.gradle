@@ -7,8 +7,8 @@ android {
         applicationId "com.dreamtracker.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 83
-        versionName "1.0.83"
+        versionCode 84
+        versionName "1.0.84"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -20,7 +20,7 @@ android {
     // Two apps side by side on one phone (owner, 2026-12-12):
     //  - live: com.dreamtracker.app — the Google Play app, loads the `main`
     //    deploy (dream-tracker-ochre.vercel.app).
-    //  - dev:  com.dreamtracker.app.dev, "Northstar Dev" — loads the `dev`
+    //  - dev:  com.dreamtracker.app.dev, "LifeVoyage Dev" — loads the `dev`
     //    branch deploy (src/dev/assets/capacitor.config.json overrides the
     //    generated config, src/dev/res the app name).
     flavorDimensions "channel"
