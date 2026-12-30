@@ -1,4 +1,4 @@
-/** S90: free photos for dreams, goals and rewards. Pexels when the server has a key, otherwise Openverse. */
+/** S90: free photos for dreams, goals and rewards. Pixabay when the server has a key, otherwise Openverse. */
 export interface FoundImage {
   id: string;
   url: string;
@@ -6,7 +6,7 @@ export interface FoundImage {
   alt: string;
   author?: string;
 }
-export type ImageSource = "Pexels" | "Openverse";
+export type ImageSource = "Pixabay" | "Openverse";
 export interface ImageResults {
   source: ImageSource;
   images: FoundImage[];
@@ -15,18 +15,24 @@ export class SearchLimitError extends Error {}
 
 const CACHE_KEY = "image-search";
 const CACHE_SIZE = 40;
+/** Photo links from Pixabay stop working after 24 hours, and the server keeps them up to 12. */
+const CACHE_MS = 10 * 60 * 60 * 1000;
 
-function readCache(): [string, ImageResults][] {
+type CacheEntry = [query: string, result: ImageResults, savedAt: number];
+
+function readCache(): CacheEntry[] {
   try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+    const entries: CacheEntry[] = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]");
+    return entries.filter(([, , savedAt]) => Date.now() - savedAt < CACHE_MS);
   } catch {
     return [];
   }
 }
 
-async function searchPexels(query: string): Promise<FoundImage[] | null> {
+async function searchPixabay(query: string): Promise<FoundImage[] | null> {
   try {
-    const res = await fetch(`/api/images?q=${encodeURIComponent(query)}`);
+    const params = new URLSearchParams({ q: query, lang: navigator.language.slice(0, 2) });
+    const res = await fetch(`/api/images?${params}`);
     if (!res.ok || !res.headers.get("content-type")?.includes("json")) return null;
     return await res.json();
   } catch {
@@ -61,14 +67,21 @@ export async function searchImages(text: string): Promise<ImageResults> {
   const hit = cache.find(([q]) => q === query);
   if (hit) return hit[1];
 
-  const pexels = await searchPexels(query);
-  const result: ImageResults = pexels
-    ? { source: "Pexels", images: pexels }
+  const pixabay = await searchPixabay(query);
+  const result: ImageResults = pixabay
+    ? { source: "Pixabay", images: pixabay }
     : { source: "Openverse", images: await searchOpenverse(query) };
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify([[query, result], ...cache].slice(0, CACHE_SIZE)));
+    localStorage.setItem(CACHE_KEY, JSON.stringify([[query, result, Date.now()], ...cache].slice(0, CACHE_SIZE)));
   } catch {
     // Full storage: just search again next time.
   }
   return result;
+}
+
+/** Pixabay photos must be saved as our own copy; this fetches the file for the upload. */
+export async function downloadPhoto(url: string): Promise<Blob> {
+  const res = await fetch(`/api/images?file=${encodeURIComponent(url)}`);
+  if (!res.ok || !res.headers.get("content-type")?.startsWith("image/")) throw new Error("The photo couldn't be loaded.");
+  return res.blob();
 }

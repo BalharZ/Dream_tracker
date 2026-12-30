@@ -6,9 +6,9 @@ import { Image as ImageIcon, Loader2, Search, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { type ImageResults, SearchLimitError, searchImages } from "@/lib/image-search";
+import { downloadPhoto, type FoundImage, type ImageResults, SearchLimitError, searchImages } from "@/lib/image-search";
 
-const SOURCE_LINKS = { Pexels: "https://www.pexels.com", Openverse: "https://openverse.org" };
+const SOURCE_LINKS = { Pixabay: "https://pixabay.com", Openverse: "https://openverse.org" };
 
 export function ImageGallery({
   onSelect,
@@ -42,7 +42,7 @@ export function ImageGallery({
     try {
       const found = await searchImages(query);
       setResults(found);
-      if (!found.images.length) setMessage("No photos found. Try a simpler word in English.");
+      if (!found.images.length) setMessage("No photos found. Try a simpler word.");
     } catch (error) {
       setResults(null);
       setMessage(
@@ -55,21 +55,33 @@ export function ImageGallery({
     }
   };
 
-  const uploadImage = async (file: File) => {
+  const pickImage = (image: FoundImage) => {
+    if (results?.source === "Pixabay") {
+      saveImage(() => downloadPhoto(image.url));
+      return;
+    }
+    onSelect(image.url);
+    setIsOpen(false);
+  };
+
+  /** Stores the photo in the user's own folder and selects it. */
+  const saveImage = async (getFile: () => Blob | Promise<Blob>) => {
     if (!user) return;
     setLoading(true);
     try {
+      const file = await getFile();
       // Storage refuses accents and some symbols in names, so only the extension is kept.
-      const extension = file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() || "jpg";
+      const name = file instanceof File ? file.name : "";
+      const extension = name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase() || (file.type === "image/png" ? "png" : "jpg");
       const fileName = `${user.id}/${Date.now()}.${extension}`;
-      const { error } = await supabase.storage.from("images").upload(fileName, file);
+      const { error } = await supabase.storage.from("images").upload(fileName, file, { contentType: file.type || undefined });
       if (error) throw error;
       const { data } = supabase.storage.from("images").getPublicUrl(fileName);
       onSelect(data.publicUrl);
       setIsOpen(false);
     } catch (error) {
       toast({
-        title: "Couldn't upload the photo",
+        title: "Couldn't save the photo",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
@@ -116,7 +128,7 @@ export function ImageGallery({
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (file) uploadImage(file);
+              if (file) saveImage(() => file);
             }}
             accept="image/*"
             className="hidden"
@@ -135,10 +147,7 @@ export function ImageGallery({
                     type="button"
                     className="aspect-square overflow-hidden rounded-xl bg-muted transition-opacity hover:opacity-90"
                     title={image.author ? `Photo: ${image.author}` : undefined}
-                    onClick={() => {
-                      onSelect(image.url);
-                      setIsOpen(false);
-                    }}
+                    onClick={() => pickImage(image)}
                   >
                     <img src={image.thumb} alt={image.alt} className="h-full w-full object-cover" loading="lazy" />
                   </button>
@@ -154,7 +163,7 @@ export function ImageGallery({
           ) : (
             <div className="py-8 text-center">
               <ImageIcon className="mx-auto mb-2 h-10 w-10 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">{message || "Search free photos by a word in English."}</p>
+              <p className="text-sm text-muted-foreground">{message || "Search free photos, for example a place or a thing."}</p>
             </div>
           )}
         </div>
