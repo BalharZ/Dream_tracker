@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Settings as SettingsIcon,
 } from "lucide-react";
+import { DeleteAccountButton } from "@/components/account/delete-account-button";
 import { useToast } from "@/hooks/use-toast";
 import { exportUserData } from "@/lib/export-data";
 import { FREE_LIMITS, usePlan, type Plan } from "@/hooks/use-plan";
@@ -92,6 +93,7 @@ export default function SettingsPage() {
             <LogOut className="mr-2 h-5 w-5" />
             Log out
           </Button>
+          <DeleteAccountButton />
         </CardContent>
       </Card>
 

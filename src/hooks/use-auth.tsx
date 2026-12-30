@@ -8,6 +8,8 @@ import { queryClient } from "@/lib/queryClient";
 import { syncWidgetConfig, clearWidgetConfig } from "@/lib/widget-sync";
 import { useToast } from "@/hooks/use-toast";
 import { clearNativeGoogleAccount } from "@/lib/google-sign-in";
+import { deleteAccount } from "@/lib/delete-account";
+import { syncHabitReminders } from "@/lib/local-notifications";
 import type { User } from "@supabase/supabase-js";
 
 type AuthUser = {
@@ -26,6 +28,8 @@ type AuthContextType = {
   loginMutation: UseMutationResult<AuthUser, Error, LoginData>;
   logoutMutation: UseMutationResult<void, Error, void>;
   registerMutation: UseMutationResult<AuthUser, Error, RegisterData>;
+  // S75: permanently deletes the account and everything in it.
+  deleteAccountMutation: UseMutationResult<void, Error, void>;
   // Emails a password-reset link to the given address.
   resetPasswordMutation: UseMutationResult<void, Error, string>;
   // Sets a new password (used on the recovery screen).
@@ -159,6 +163,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  const deleteAccountMutation = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error("You're not signed in");
+      await deleteAccount(user.id);
+      // The account is gone; nothing below may turn that into an error.
+      await syncHabitReminders([]); // no habits left = cancels every reminder
+      await clearWidgetConfig();
+      clearNativeGoogleAccount();
+      localStorage.removeItem("hiddenRewardAlerts");
+      // Local only: the server no longer knows this user.
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    },
+    onSuccess: () => {
+      queryClient.clear();
+      setUser(null);
+      toast({ title: "Account deleted", description: "Your account and all its data are gone." });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Couldn't delete the account", description: error.message, variant: "destructive" });
+    },
+  });
+
   const resetPasswordMutation = useMutation({
     mutationFn: async (rawEmail: string) => {
       // Same old-username fallback as login (e.g. "demo" → "demo@dreamtracker.app").
@@ -196,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, error, passwordRecovery, loginMutation, logoutMutation, registerMutation, resetPasswordMutation, updatePasswordMutation }}>
+    <AuthContext.Provider value={{ user, isLoading, error, passwordRecovery, loginMutation, logoutMutation, registerMutation, deleteAccountMutation, resetPasswordMutation, updatePasswordMutation }}>
       {children}
     </AuthContext.Provider>
   );

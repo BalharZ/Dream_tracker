@@ -49,7 +49,7 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 4. **Právní texty:** doplnit `[TODO]` v `public/privacy.html` a `public/terms.html` (firma, IČO, adresa, e-mail).
 5. **Název appky:** rozhodnout (`docs/NAMING.md`). „Northstar“ jako habit tracker na Google Play už existuje.
 6. **Obsah obchodu:** ikona 512×512, grafika 1024×500, aspoň 2 screenshoty telefonu, krátký a dlouhý popis, kategorie, hodnocení obsahu, formulář Data safety, kontakt.
-7. **Smazání účtu:** Google vyžaduje, aby šel účet smazat z appky i přes webový odkaz. V appce je zatím jen export dat → Claude doplní (S75).
+7. **Smazání účtu:** Google vyžaduje, aby šel účet smazat z appky i přes webový odkaz. Kód hotový (S75): v appce Nastavení → Delete account, na webu `/delete-account` (tuhle adresu dát do Data safety). Zbývá spustit `supabase/sql/S75_delete_account.sql`.
 
 ### Platby (po nahrání do Play Console)
 - U digitálního obsahu v appce z Google Play se musí platit přes **Google Play Billing** (karty přes Stripe apod. Google v appce nepovolí).
@@ -81,7 +81,7 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 ## 4. Pořadí
 1. S73 ✅ verze live/dev, potvrzení mazání, ceník, přepínač pro majitele.
 2. S74 ✅ upgrade Capacitoru (cílové API 36), release podpis, `.aab`.
-3. S75 smazání účtu v appce + webová stránka pro smazání.
+3. S75 smazání účtu v appce + webová stránka pro smazání (kód hotový, čeká na SQL).
 4. Majitel: Play Console, texty, grafika → interní test → uzavřený test.
 5. S66 platby (RevenueCat + Play Billing) během testu.
 6. S76 přihlášení přes Google během testu.

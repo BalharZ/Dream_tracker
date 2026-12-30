@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Switch, Route } from "wouter";
+import { useEffect } from "react";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { AuthProvider, useAuth } from "./hooks/use-auth";
 import { PlanProvider } from "./hooks/use-plan";
@@ -13,14 +14,18 @@ import GoalsPage from "@/pages/goals-page";
 import HabitsPage from "@/pages/habits-page";
 import RewardsPage from "@/pages/rewards-page";
 import SettingsPage from "@/pages/settings-page";
+import DeleteAccountPage from "@/pages/delete-account-page";
 import CoachPage from "@/pages/coach-page";
 import MainLayout from "./components/layouts/main-layout";
 import { FEATURES } from "@/lib/channel";
+import { takeDeleteAfterLogin } from "@/lib/delete-account";
 
 function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
+      {/* S75: public, linked from Google Play. */}
+      <Route path="/delete-account" component={DeleteAccountPage} />
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/dreams" component={DreamsPage} />
       <ProtectedRoute path="/goals" component={GoalsPage} />
@@ -35,7 +40,14 @@ function Router() {
 }
 
 function AppContent() {
-  const { passwordRecovery } = useAuth();
+  const { passwordRecovery, user } = useAuth();
+  const [, setLocation] = useLocation();
+
+  // S75: came from the public "delete account" page to log in → take them back
+  // (here, not in AuthPage: Google sign-in returns to "/").
+  useEffect(() => {
+    if (user && takeDeleteAfterLogin()) setLocation("/delete-account");
+  }, [user, setLocation]);
 
   // After following a reset link, force the "set a new password" screen
   // instead of dropping the recovery session straight into the app.
