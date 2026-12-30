@@ -114,7 +114,7 @@ public class HabitReminderReceiver extends BroadcastReceiver {
 
         NotificationCompat.Builder b =
             new NotificationCompat.Builder(ctx, HabitReminderScheduler.CHANNEL_ID)
-                .setSmallIcon(ctx.getApplicationInfo().icon)
+                .setSmallIcon(R.drawable.ic_stat_lifevoyage)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setAutoCancel(true)

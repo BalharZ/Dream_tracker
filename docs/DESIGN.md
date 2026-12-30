@@ -11,12 +11,12 @@ Jedno místo pravdy pro vzhled aplikace. Nové obrazovky a komponenty se drží 
 | Základní komponenty (Button, Card, Dialog, Input…) | `src/components/ui/` |
 | Rozvržení (sidebar, horní lišta, spodní navigace) | `src/components/layouts/main-layout.tsx` |
 
-## Paleta (podle ikony)
+## Paleta (podle ikony: `scripts/icon/lifevoyage.svg`, velikosti vyrobí `python scripts/generate-icons.py`)
 | Token | Použití |
 |-------|---------|
 | `primary` — noční navy | hlavní tlačítka, aktivní stavy, text nadpisů |
-| `gold` — severka | úspěch/odměna, aktivní položka menu, prstence pokroku, štítek „Achieved" |
-| `sky` — stopa k hvězdě | doplňkové akcenty, grafy |
+| `gold` — plachty a hvězda | úspěch/odměna, aktivní položka menu, prstence pokroku, štítek „Achieved" |
+| `sky` — vlna | doplňkové akcenty, grafy |
 | `success` / `destructive` | splněno / smazat, chyba |
 | `muted`, `secondary`, `accent` | plochy, hover, sekundární text |
 

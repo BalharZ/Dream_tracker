@@ -62,7 +62,7 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 - **Nastaveno 2026-12-12 (osobní Gmail majitele):** Google Cloud projekt **Dream Tracker** (ID `dream-tracker-app`), souhlasová obrazovka „Dream Tracker“ zveřejněná (In production, jen základní rozsahy → bez ověřování Googlem). Klienti: webový „Dream Tracker web“ (Client ID `800650815688-llt4cl31iivlkj2oc1ua7n5lsl48osfs.apps.googleusercontent.com`, secret jen u majitele a v Supabase), Android „APK z webu (debug)“, „release (upload key)“, „Northstar Dev (debug)“. Supabase: Google provider zapnutý. Vercel: `VITE_GOOGLE_WEB_CLIENT_ID` (Production + Preview). Ověřeno přihlášení na localhostu. Starý projekt `northstar-517510` vypnutý (smaže se po 30 dnech).
 - Při testu dokončit výběr účtu do pár minut, jinak Supabase vrátí „OAuth state has expired“ a pošle na Site URL nepřihlášeného.
 - V okně Googlu je „Pokračovat do aplikace cqhggjhidxmtmnunhzjx.supabase.co“. Hezký název by chtěl vlastní doménu pro Supabase Auth (placené).
-- Po přejmenování appky změnit název v Google Auth Platform → Branding.
+- Název v Google Auth Platform → Branding je od 2026-12-30 „LifeVoyage“. Google ho uživatelům ukáže až po ověření („Verify branding“), to zatím odeslané není.
 - **Původní postup (pro případ, že by se nastavovalo znovu):**
   1. [Google Cloud Console](https://console.cloud.google.com) → nový projekt (např. „Northstar“) → *APIs & Services → OAuth consent screen*: External, název appky, e-mail podpory, rozsahy `openid`, `email`, `profile` → publikovat (In production).
   2. *Credentials → Create credentials → OAuth client ID → Web application.* Do *Authorized redirect URIs* dát `https://cqhggjhidxmtmnunhzjx.supabase.co/auth/v1/callback`. Opsat **Client ID** a **Client secret**.

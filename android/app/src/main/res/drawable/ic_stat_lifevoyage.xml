@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: Android draws only the shape (white), so it is a plain sailboat on a wave. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10.8,2C7.8,4 5,8.200 4.200,12.600C6.300,13.200 8.500,13.200 10.800,13Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12.400,3.600C15.600,5.800 18.200,9.200 19,13C16.800,12.600 14.600,12.600 12.400,13Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,14.600C9,15.600 15,15.600 21,14.600C20.300,16.700 19,18.200 17.400,18.800L6.400,18.800C4.700,18.200 3.500,16.700 3,14.600Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.600" android:strokeLineCap="round" android:pathData="M4,21.600C6,20.200 8,20.200 10,21.300C12,22.400 14,22.400 16,21.300C17.400,20.500 18.800,20.500 20,21"/>
+</vector>
