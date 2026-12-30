@@ -250,9 +250,9 @@ export default function SettingsPage() {
       </Card>
 
       <p className="text-center text-xs text-muted-foreground">
-        <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a>
+        <a href="https://www.dreamitcompany.cz/lifevoyage/privacy" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a>
         {" · "}
-        <a href="/terms.html" target="_blank" rel="noreferrer" className="underline">Terms of Use</a>
+        <a href="https://www.dreamitcompany.cz/lifevoyage/terms" target="_blank" rel="noreferrer" className="underline">Terms of Use</a>
       </p>
     </div>
   );

@@ -46,7 +46,7 @@ Kanál se pozná podle toho, jak Vercel staví: produkční nasazení (`main`) =
 1. **Účet Google Play Console** ($25 jednorázově), ověření identity. Osobní účet založený po listopadu 2023 musí před ostrým vydáním projít **uzavřeným testem s aspoň 12 testery po dobu 14 dní**. Firemní účet (Dream IT Company, s D-U-N-S číslem) tuhle povinnost nemá.
 2. ~~**Cílové Android API.**~~ ✅ S74: Capacitor 8, cílové API 36. Majitel otestuje nové APK na telefonu.
 3. ~~**Podpisový klíč pro vydání** a balíček `.aab`~~ ✅ S74: klíč vytvořen, `.aab` se staví (viz §5). **Majitel musí klíč zálohovat** (ztráta = konec aktualizací; Play App Signing to zmírní).
-4. **Právní texty:** doplnit `[TODO]` v `public/privacy.html` a `public/terms.html` (firma, IČO, adresa, e-mail).
+4. ~~**Právní texty**~~ ✅ S92: jediné znění je na firemním webu (https://www.dreamitcompany.cz/lifevoyage/privacy a https://www.dreamitcompany.cz/lifevoyage/terms, složka `DIT moon`), appka tam odkazuje a staré adresy přesměrovává. Do Play Console dát tyhle adresy. **Upravit, až se zapnou platby** (teď tam je, že placené plány nejsou) **a AI**. Adresa firmy se mění v lednu 2027.
 5. ~~**Název appky**~~ ✅ LifeVoyage (S84, `docs/NAMING.md`).
 6. **Obsah obchodu:** ikona 512×512, grafika 1024×500, aspoň 2 screenshoty telefonu, krátký a dlouhý popis, kategorie, hodnocení obsahu, formulář Data safety, kontakt.
 7. **Smazání účtu:** Google vyžaduje, aby šel účet smazat z appky i přes webový odkaz. Kód hotový (S75): v appce Nastavení → Delete account, na webu `/delete-account` (tuhle adresu dát do Data safety). SQL spuštěno 2026-12-30.

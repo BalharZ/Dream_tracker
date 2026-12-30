@@ -43,7 +43,7 @@ export default function DeleteAccountPage() {
           <p className="text-sm text-muted-foreground">
             It happens right away and can't be undone. Backup copies are gone within 30 days. Payment records, if you
             bought a plan, are kept as long as tax law requires. More in the{" "}
-            <a href="/privacy.html" className="underline">
+            <a href="https://www.dreamitcompany.cz/lifevoyage/privacy" className="underline">
               Privacy Policy
             </a>
             .

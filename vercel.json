@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/privacy.html", "destination": "https://www.dreamitcompany.cz/lifevoyage/privacy", "permanent": false },
+    { "source": "/terms.html", "destination": "https://www.dreamitcompany.cz/lifevoyage/terms", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
