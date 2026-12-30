@@ -45,8 +45,8 @@
    - **APK 70 MB → 6 MB:** do balíčku se přibalovala předchozí APK z `public/` (`!*.apk` v `ignoreAssetsPattern`).
    - *Ověřeno:* v emulátoru (Android 13) smazaný zvyk → nic a alarm zrušen, nedostupný server → zobrazí se. *Majitel:* nainstalovat 1.0.83, Northstar Dev odinstalovat (větev `dev` je uspaná).
    - Nasazeno 2026-12-30 (web i APK ke stažení). Na telefonu majitele neověřeno.
-11. **S83 Práva k obrázkům v úložišti** — *neudělané, před Google Play.* Pravidlo „Authenticated users manage images … UPDATE“ v bucketu `images` platí pro celý bucket, takže kterýkoli přihlášený uživatel může přepsat cizí obrázek. Omezit na vlastní složku (`<id uživatele>/`) jako u mazání v S75 a stejně prověřit pravidla INSERT. Zjištěno 2026-12-30 při spouštění S75.
-12. **Majitel, k ověření:** (a) APK 1.0.83: zvyk smazaný na počítači nepřipomene; (b) smazání zkušebního účtu s nahraným obrázkem; (c) přihlášení přes Google na webu a v appce (S76); (d) uložení negativního zvyku (S80); (e) Privacy Policy slibuje smazání záloh do 30 dnů, porovnat s nastavením Supabase.
+11. ~~**S83 Práva k obrázkům v úložišti**~~ ✅ 2026-12-30 — SQL `S83_image_policies.sql` spuštěno. Dřív mohl přihlášený nahrávat kamkoli a přepsat cizí obrázek a kdokoli si mohl vypsat seznam všech souborů. Teď každý nahrává, vypisuje a maže jen ve své složce `<id uživatele>/`, přepisovat nesmí nikdo. *Ověřeno* v transakci vrácené zpět (cizí složka i kořen odmítnuty, vlastní OK) a zvenku (seznam prázdný, obrázek přes odkaz se načte). Nahrání obrázku přímo v appce po změně nevyzkoušeno. Bucket je dál veřejný: kdo zná přesný odkaz, obrázek uvidí.
+12. **Majitel, k ověření:** (a) APK 1.0.83: zvyk smazaný na počítači nepřipomene; (b) nahrání obrázku ke snu (S83) a smazání zkušebního účtu, který ho má; (c) přihlášení přes Google na webu a v appce (S76); (d) uložení negativního zvyku (S80); (e) Privacy Policy slibuje smazání záloh do 30 dnů, porovnat s nastavením Supabase.
 
 Odloženo: Coach + AI (S64/S65) — kód je v `main`, vypnutý přes `FEATURES.coach`.
 
