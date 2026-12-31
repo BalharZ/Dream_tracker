@@ -55,12 +55,13 @@ function RewardCard({ reward, onClick }: { reward: Reward; onClick: () => void }
     <Card className="flex flex-col overflow-hidden">
       <button
         type="button"
-        className="relative flex aspect-square w-full items-center justify-center bg-muted"
+        className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-muted"
         onClick={onClick}
         aria-label={`Edit ${reward.name}`}
       >
         {reward.image ? (
-          <img src={reward.image} alt="" className="h-full w-full object-contain" />
+          // Absolute: in the flow a tall photo would stretch the card (S94).
+          <img src={reward.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <ImageIcon className="h-10 w-10 text-muted-foreground" />
         )}
@@ -286,11 +287,11 @@ function AddRewardForm({
               </div>
 
               {field.value && (
-                <div className="mt-2 w-full max-w-[240px] aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
+                <div className="mt-2 w-full max-w-[240px] aspect-[4/3] relative rounded-xl overflow-hidden border bg-muted">
                   <img
                     src={field.value}
                     alt="Reward preview"
-                    className="w-full h-full object-contain"
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
                 </div>
               )}

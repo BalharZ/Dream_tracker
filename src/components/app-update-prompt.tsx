@@ -2,15 +2,22 @@ import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import { BoatMark } from "@/components/ui/boat-mark";
-import { downloadLatestApk, findAppUpdate, snoozeAppUpdate } from "@/lib/app-update";
+import { downloadLatestApk, findAppUpdate, onUpdateOffer, snoozeAppUpdate, takeJustUpdated } from "@/lib/app-update";
 
 /**
  * S86: Android app only. Offers the newer APK after login, on start and when
  * the app comes back to the foreground. "Later" stays quiet until tomorrow.
  */
 export function AppUpdatePrompt() {
+  const { toast } = useToast();
   const [version, setVersion] = useState<string | null>(null);
+
+  useEffect(() => onUpdateOffer(setVersion), []);
+  useEffect(() => {
+    if (takeJustUpdated()) toast({ title: "LifeVoyage is updated", description: "You have the latest version." });
+  }, [toast]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;

@@ -82,12 +82,12 @@ export function QuickRewards() {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {earned.map((reward) => (
               <div key={reward.id} className="overflow-hidden rounded-xl border">
-                <div className="aspect-square bg-muted flex items-center justify-center overflow-hidden">
+                <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted">
                   {reward.image ? (
                     <img
                       src={reward.image}
                       alt={reward.name}
-                      className="w-full h-full object-contain"
+                      className="absolute inset-0 h-full w-full object-cover"
                     />
                   ) : (
                     <Gift className="h-8 w-8 text-muted-foreground" />

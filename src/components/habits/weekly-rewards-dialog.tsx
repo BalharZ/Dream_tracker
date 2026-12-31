@@ -105,7 +105,7 @@ export function WeeklyRewardsDialog({
                   <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                     <input type="checkbox" checked={on} onChange={() => toggle(r.id)} />
                     {r.image ? (
-                      <img src={r.image} alt="" className="h-8 w-8 shrink-0 rounded object-contain" />
+                      <img src={r.image} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
                     ) : (
                       <Gift className="h-5 w-5 shrink-0 text-muted-foreground" />
                     )}

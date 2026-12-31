@@ -1270,11 +1270,11 @@ export function HabitForm({
                   </Button>
                 </div>
                 {newRewardImage && (
-                  <div className="w-full max-w-[240px] aspect-square rounded-md overflow-hidden border bg-muted flex items-center justify-center">
+                  <div className="w-full max-w-[240px] aspect-[4/3] rounded-md overflow-hidden border bg-muted flex items-center justify-center">
                     <img
                       src={newRewardImage}
                       alt="Reward preview"
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover"
                     />
                   </div>
                 )}

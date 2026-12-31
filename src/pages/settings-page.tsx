@@ -3,39 +3,42 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Capacitor } from "@capacitor/core";
-import { downloadLatestApk } from "@/lib/app-update";
+import { checkForUpdates } from "@/lib/app-update";
 import { useEffect, useState } from "react";
 import { getNativeAppInfo, type NativeAppInfo } from "@/lib/widget-refresh";
 import {
-  CloudUpload,
+  Check,
   Crown,
   Database,
   Download,
   FileJson,
   FileSpreadsheet,
   FileText,
-  History,
   Loader2,
   LogOut,
   Moon,
   RefreshCw,
+  Smartphone,
   Sun,
 } from "lucide-react";
 import { ExactTimeHint } from "@/components/habits/exact-time-hint";
+import { BackupSection } from "@/components/account/backup-section";
+import { PRO_FEATURES } from "@/components/plan/paywall-dialog";
+import { ProBadge } from "@/components/plan/pro-badge";
 import { DeleteAccountButton } from "@/components/account/delete-account-button";
 import { useToast } from "@/hooks/use-toast";
-import { exportUserData } from "@/lib/export-data";
-import { setTheme, useTheme } from "@/lib/theme";
+import { exportJson } from "@/lib/export-data";
+import { setTheme, useThemeChoice } from "@/lib/theme";
 import { FREE_LIMITS, usePlan, type Plan } from "@/hooks/use-plan";
 import { ANDROID_APK_NAME, ANDROID_APK_URL, FEATURES, IS_DEV_CHANNEL, isOwner } from "@/lib/channel";
 
-// S59: nicer exports are Pro — shown greyed out next to the free JSON.
-const PRO_EXPORTS = [
-  { label: "Excel spreadsheet", Icon: FileSpreadsheet },
-  { label: "PDF report", Icon: FileText },
-  { label: "Automatic backup", Icon: CloudUpload },
-  { label: "Restore from backup", Icon: History },
-];
+// S59/S94: raw JSON is free for everyone, the nicer formats are Pro.
+const EXPORTS = [
+  { id: "excel", label: "Excel", Icon: FileSpreadsheet, pro: true },
+  { id: "pdf", label: "PDF report", Icon: FileText, pro: true },
+  { id: "json", label: "Raw data (JSON)", Icon: FileJson, pro: false },
+] as const;
+type ExportId = (typeof EXPORTS)[number]["id"];
 
 const PLAN_NAMES: Record<Plan, string> = { free: "Free", pro: "Pro", pro_ai: "Pro + AI" };
 
@@ -43,27 +46,46 @@ export default function SettingsPage() {
   const { user, logoutMutation } = useAuth();
   const { plan, isPro, setTestPlan, openPaywall } = usePlan();
   const { toast } = useToast();
-  const theme = useTheme();
-  const [exporting, setExporting] = useState(false);
+  const theme = useThemeChoice();
+  const [exporting, setExporting] = useState<ExportId | null>(null);
+  const [checking, setChecking] = useState(false);
 
-  const runExport = async () => {
+  const runExport = async (id: ExportId) => {
     if (!user) return;
-    setExporting(true);
+    setExporting(id);
     try {
-      await exportUserData(user.id, user.email);
+      // The Excel and PDF code is only downloaded when it is needed.
+      const saved =
+        id === "json"
+          ? await exportJson(user.id, user.email)
+          : await import("@/lib/report").then((m) => (id === "excel" ? m.exportExcel(user.id) : m.exportPdf(user.id)));
+      if (saved) toast({ title: "File saved" });
     } catch (error: any) {
-      if (error?.name !== "AbortError") {
-        toast({ title: "Export failed", description: error?.message, variant: "destructive" });
-      }
+      toast({ title: "Export failed", description: error?.message, variant: "destructive" });
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
+  };
+
+  const runUpdateCheck = async () => {
+    setChecking(true);
+    try {
+      const result = await checkForUpdates();
+      if (result === "current") {
+        toast({
+          title: "You're up to date",
+          description: appInfo?.versionName ? `LifeVoyage ${appInfo.versionName} is the latest version.` : "You have the latest version.",
+        });
+      }
+      if (result === "web") return; // Reloading; keep the spinner.
+    } catch {
+      toast({ title: "Couldn't check for updates", description: "Check your internet connection and try again.", variant: "destructive" });
+    }
+    setChecking(false);
   };
   const isNative = Capacitor.isNativePlatform();
   // S79: which APK is installed ("1.0.79"); null = older than S79.
   const [appInfo, setAppInfo] = useState<NativeAppInfo | null | undefined>(undefined);
-  // S86: Google Play updates its own installs, our APK must not be offered there.
-  const fromPlay = appInfo?.installer === "com.android.vending";
   useEffect(() => {
     if (isNative) getNativeAppInfo().then(setAppInfo);
   }, [isNative]);
@@ -77,8 +99,8 @@ export default function SettingsPage() {
           <CardTitle>Appearance</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance">
-            {([["light", "Light", Sun], ["dark", "Dark", Moon]] as const).map(([value, label, Icon]) => (
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Appearance">
+            {([["dark", "Dark", Moon], ["light", "Light", Sun], ["system", "System", Smartphone]] as const).map(([value, label, Icon]) => (
               <Button
                 key={value}
                 variant={theme === value ? "default" : "ghost"}
@@ -90,6 +112,7 @@ export default function SettingsPage() {
               </Button>
             ))}
           </div>
+          <p className="mt-2 text-xs text-muted-foreground">System follows the setting of your phone or computer.</p>
         </CardContent>
       </Card>
 
@@ -136,6 +159,17 @@ export default function SettingsPage() {
             </div>
             {!isPro && <Button onClick={() => openPaywall("upgrade")}>See Pro</Button>}
           </div>
+          <div>
+            {!isPro && <p className="mb-1.5 text-sm font-semibold">Pro adds</p>}
+            <ul className="space-y-1.5 text-sm">
+              {PRO_FEATURES.map((f) => (
+                <li key={f} className="flex gap-2">
+                  <Check className={`mt-0.5 h-4 w-4 shrink-0 ${isPro ? "text-success" : "text-gold-deep"}`} />
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </div>
           {/* S57: TEST switch until payments exist (S66 replaces it with the
               entitlements table). Only changes this device. Live app: owner
               account only; dev app: everyone (testers). */}
@@ -166,30 +200,29 @@ export default function SettingsPage() {
             Your data
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="space-y-1">
-            <Button variant="outline" className="w-full justify-start" onClick={runExport} disabled={exporting}>
-              {exporting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <FileJson className="mr-2 h-5 w-5" />}
-              Export data (JSON)
-            </Button>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <p className="text-sm font-semibold">Export</p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {EXPORTS.map(({ id, label, Icon, pro }) => (
+                <Button
+                  key={id}
+                  variant="outline"
+                  className="justify-start"
+                  disabled={exporting !== null}
+                  onClick={() => (pro && !isPro ? openPaywall("export") : runExport(id))}
+                >
+                  {exporting === id ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Icon className="mr-2 h-5 w-5" />}
+                  {label}
+                  {pro && !isPro && <ProBadge className="ml-auto" />}
+                </Button>
+              ))}
+            </div>
             <p className="text-xs text-muted-foreground">
-              A raw copy of all your dreams, goals, habits, history and rewards. Free in every plan.
+              Your dreams, goals, habits, history and rewards. The raw copy is free in every plan.
             </p>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {PRO_EXPORTS.map(({ label, Icon }) => (
-              <Button
-                key={label}
-                variant="outline"
-                className="justify-start opacity-60"
-                onClick={() => (isPro ? toast({ title: `${label} — coming soon` }) : openPaywall("export"))}
-              >
-                <Icon className="mr-2 h-5 w-5" />
-                {label}
-                <span className="ml-auto rounded bg-gold px-1.5 py-0.5 text-[10px] font-bold text-gold-foreground">PRO</span>
-              </Button>
-            ))}
-          </div>
+          <BackupSection />
         </CardContent>
       </Card>
 
@@ -202,35 +235,13 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <ExactTimeHint />
               <div className="space-y-1">
-                <Button
-                  variant="outline"
-                  className="w-full justify-start"
-                  onClick={() => window.location.reload()}
-                >
-                  <RefreshCw className="mr-2 h-5 w-5" />
+                <Button variant="outline" className="w-full justify-start" onClick={runUpdateCheck} disabled={checking}>
+                  {checking ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCw className="mr-2 h-5 w-5" />}
                   Check for updates
                 </Button>
-                <p className="text-xs text-muted-foreground">
-                  Reloads the app to pull the latest web version. Enough for most
-                  updates.
-                </p>
-              </div>
-              <div className="space-y-1">
-                {!fromPlay && (
-                  <>
-                    <Button variant="outline" className="w-full justify-start" onClick={downloadLatestApk}>
-                      <Download className="mr-2 h-5 w-5" />
-                      Download latest app
-                    </Button>
-                    <p className="text-xs text-muted-foreground">
-                      Opens your browser to download &amp; install the newest app.
-                      The app tells you when a new version is out.
-                    </p>
-                  </>
-                )}
                 {appInfo !== undefined && (
                   <p className="text-xs text-muted-foreground">
-                    Installed app: {appInfo?.versionName ? `v${appInfo.versionName}` : "older version — please update"}
+                    Installed app: {appInfo?.versionName ? `v${appInfo.versionName}` : "older version, please update"}
                   </p>
                 )}
               </div>

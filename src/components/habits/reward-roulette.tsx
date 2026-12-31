@@ -264,7 +264,7 @@ export function RewardRoulette({
                           <img
                             src={card.image || ''}
                             alt={card.name}
-                            className="w-full h-full object-contain"
+                            className="w-full h-full object-cover"
                             onError={(e) => {
                               e.currentTarget.src = "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiMzMzMiIHJ4PSI4IiByeT0iOCIgLz48cmVjdCB4PSIxMCIgeT0iMTAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjNDQ0IiByeD0iNCIgcnk9IjQiIHN0cm9rZT0iIzU1NSIgc3Ryb2tlLXdpZHRoPSIxIiAvPjxnIGZpbGw9IiM2NjYiPjxyZWN0IHg9IjIwIiB5PSIyMCIgd2lkdGg9IjgwIiBoZWlnaHQ9IjEwIiByeD0iMiIgcnk9IjIiIC8+PHJlY3QgeD0iMjAiIHk9IjQwIiB3aWR0aD0iODAiIGhlaWdodD0iOCIgcng9IjIiIHJ5PSIyIiAvPjxyZWN0IHg9IjIwIiB5PSI2MCIgd2lkdGg9IjgwIiBoZWlnaHQ9IjgiIHJ4PSIyIiByeT0iMiIgLz48cmVjdCB4PSIyMCIgeT0iODAiIHdpZHRoPSI2MCIgaGVpZ2h0PSI4IiByeD0iMiIgcnk9IjIiIC8+PC9nPjwvc3ZnPg=="
                             }}

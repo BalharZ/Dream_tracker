@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FEATURES, IS_DEV_CHANNEL } from "@/lib/channel";
 import { AppUpdatePrompt } from "@/components/app-update-prompt";
+import { AutoBackup } from "@/components/account/backup-section";
 import { BoatMark } from "@/components/ui/boat-mark";
 import { WidgetActionHandler } from "@/components/habits/widget-action-handler";
 import {
@@ -45,6 +46,7 @@ export default function MainLayout({
       {/* S78: number entry / roulette opened from the home-screen widget. */}
       <WidgetActionHandler />
       <AppUpdatePrompt />
+      <AutoBackup />
       {/* Desktop Sidebar — night sky, gold for the active item. */}
       <aside className="hidden md:flex sticky top-0 h-screen flex-col w-64 shrink-0 bg-sidebar text-sidebar-foreground">
         <div className="px-6 py-6">

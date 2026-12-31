@@ -23,12 +23,12 @@ const HEADLINES: Record<PaywallReason, { title: string; text: string }> = {
   "goal-limit": { title: "More goals with Pro", text: "Free covers 4 goals. Pro has no limits — break every dream into as many goals as it needs." },
   "reward-limit": { title: "More rewards with Pro", text: "Free covers 3 rewards. Go Pro and treat yourself to as many as you like." },
   "habit-limit": { title: "More habits with Pro", text: "Free covers 3 active habits. Archive one, or go Pro for unlimited habits." },
-  stats: { title: "See what really works", text: "Pro unlocks every chart: trends, best and weakest days, the year view and when you'll reach your goal." },
+  stats: { title: "See what really works", text: "Pro unlocks every chart: trends, best and weakest days and the year view." },
   history: { title: "Your whole history", text: "Free shows the last 3 months. Pro keeps your entire history in view." },
-  export: { title: "Beautiful exports", text: "Pro exports to Excel and PDF reports, with automatic backups you can restore." },
+  export: { title: "Beautiful exports", text: "Pro saves your data to Excel and PDF, and backs it up every day so you can go back." },
   "ai-coach": { title: "Meet your AI coach", text: "Break dreams into goals, plan your week and get a weekly review — with Pro + AI." },
   "ai-images": { title: "Picture your dream", text: "Generate images of your dream — even you, at your goal — with Pro + AI." },
-  reminders: { title: "Smarter reminders", text: "A weekly review of your habits every Sunday, plus motivational reminders — with Pro." },
+  reminders: { title: "Smarter reminders", text: "A weekly review of your habits every Sunday, with Pro." },
   upgrade: { title: "Go further with LifeVoyage Pro", text: "Unlimited dreams, goals, habits and rewards, full stats, weekly review and exports." },
 };
 
@@ -37,7 +37,7 @@ const HEADLINES: Record<PaywallReason, { title: string; text: string }> = {
 // Store launch (owner, 2026-12-12): Pro only, as monthly, yearly or lifetime —
 // same features, just a different way to pay. Pro + AI waits in the dev
 // channel. Monthly/yearly prices are a proposal until set in Play Console.
-const PRO_FEATURES = ["Unlimited dreams, goals, habits & rewards", "Full stats & history", "Weekly review", "Excel / PDF export, backups"];
+export const PRO_FEATURES = ["Unlimited dreams, goals, habits & rewards", "Full stats & history", "Weekly review", "Excel & PDF export", "Daily backup and restore"];
 const PLANS = [
   { id: "pro_monthly", name: "Pro Monthly", price: "$4.99", note: "per month · cancel any time", features: PRO_FEATURES },
   {

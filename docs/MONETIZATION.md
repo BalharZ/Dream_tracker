@@ -164,7 +164,7 @@ Nic nestojí a dá se použít i jako marketingový záznam.
 ## 10. Export
 
 Účet → Data → „Export data“. Free dostane surový JSON (GDPR čl. 20 a čl. 12 odst. 5).
-Vedle jsou zašedlé Pro možnosti (Excel, PDF report, automatická záloha, obnova).
+Pro má navíc Excel, PDF report, denní zálohu a obnovu (S94, hotovo).
 
 ## 11. Pokuty (finanční závazek) — výzkum, implementace až po rozhodnutí
 

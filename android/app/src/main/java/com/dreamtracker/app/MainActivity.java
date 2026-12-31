@@ -4,6 +4,7 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 
 import com.dreamtracker.app.auth.GoogleSignInPlugin;
+import com.dreamtracker.app.files.AppFilesPlugin;
 import com.dreamtracker.app.reminders.HabitReminderPlugin;
 import com.dreamtracker.app.theme.AppThemePlugin;
 import com.dreamtracker.app.widget.HabitsWidgetPlugin;
@@ -16,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(HabitsWidgetPlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
         registerPlugin(AppThemePlugin.class);
+        registerPlugin(AppFilesPlugin.class);
         super.onCreate(savedInstanceState);
         // Posted: runs after Capacitor's own SystemBars setup.
         getWindow().getDecorView().post(this::applyTheme);

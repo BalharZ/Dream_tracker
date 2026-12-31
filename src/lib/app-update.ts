@@ -23,22 +23,69 @@ export function isOlderVersion(installed: string, latest: string): boolean {
  * Never for installs from Google Play: Play updates those itself and forbids
  * apps from updating any other way. The dev app has its own, older APK.
  */
-export async function findAppUpdate(): Promise<string | null> {
+async function newerApk(): Promise<string | null> {
   if (!Capacitor.isNativePlatform() || IS_DEV_CHANNEL) return null;
+  const info = await getNativeAppInfo();
+  if (info?.installer === "com.android.vending") return null;
+  const res = await fetch("/app-version.json", { cache: "no-store" });
+  if (!res.ok) throw new Error(`app-version.json: ${res.status}`);
+  const { android } = (await res.json()) as { android?: string };
+  if (!android) return null;
+  // No version = APK from before S79, i.e. outdated.
+  return info?.versionName && !isOlderVersion(info.versionName, android) ? null : android;
+}
+
+/** The check on every start: silent when offline or after "Later" today. */
+export async function findAppUpdate(): Promise<string | null> {
   try {
-    const info = await getNativeAppInfo();
-    if (info?.installer === "com.android.vending") return null;
-    const res = await fetch("/app-version.json", { cache: "no-store" });
-    if (!res.ok) return null;
-    const { android } = (await res.json()) as { android?: string };
-    if (!android) return null;
-    // No version = APK from before S79, i.e. outdated.
-    if (info?.versionName && !isOlderVersion(info.versionName, android)) return null;
-    if (localStorage.getItem(SNOOZE_KEY) === `${android} ${today()}`) return null;
-    return android;
+    const version = await newerApk();
+    return version && localStorage.getItem(SNOOZE_KEY) !== `${version} ${today()}` ? version : null;
   } catch {
-    return null; // Offline: ask next time.
+    return null;
   }
+}
+
+const OFFER_EVENT = "app-update-offer";
+const RELOADED_KEY = "app_update_reloaded";
+
+/** AppUpdatePrompt listens here, so the button in Settings opens the same dialog. */
+export function onUpdateOffer(show: (version: string) => void) {
+  const handler = (e: Event) => show((e as CustomEvent<string>).detail);
+  window.addEventListener(OFFER_EVENT, handler);
+  return () => window.removeEventListener(OFFER_EVENT, handler);
+}
+
+/** True when the server already has a newer web build than the one running. */
+async function newerWebBuild(): Promise<boolean> {
+  const running = document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/"]');
+  if (!running) return false; // Local development.
+  const res = await fetch("/", { cache: "no-store" });
+  if (!res.ok) throw new Error(`index: ${res.status}`);
+  return !(await res.text()).includes(new URL(running.src).pathname);
+}
+
+/**
+ * S94: "Check for updates" in Settings. Offers a newer APK, otherwise reloads
+ * into a newer web build, otherwise reports that everything is current.
+ * Throws when offline.
+ */
+export async function checkForUpdates(): Promise<"app" | "web" | "current"> {
+  const version = await newerApk();
+  if (version) {
+    window.dispatchEvent(new CustomEvent(OFFER_EVENT, { detail: version }));
+    return "app";
+  }
+  if (!(await newerWebBuild())) return "current";
+  sessionStorage.setItem(RELOADED_KEY, "1");
+  window.location.reload();
+  return "web";
+}
+
+/** Once after checkForUpdates() has reloaded the app into a new version. */
+export function takeJustUpdated(): boolean {
+  const updated = sessionStorage.getItem(RELOADED_KEY) === "1";
+  sessionStorage.removeItem(RELOADED_KEY);
+  return updated;
 }
 
 export function snoozeAppUpdate(version: string) {

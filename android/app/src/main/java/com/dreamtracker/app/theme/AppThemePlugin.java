@@ -50,7 +50,7 @@ public class AppThemePlugin extends Plugin {
   /** Safe to call repeatedly; Capacitor's SystemBars resets the colours on rotation. */
   @SuppressWarnings("deprecation")
   public static void apply(Activity activity, WebView webView) {
-    boolean dark = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DARK, false);
+    boolean dark = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DARK, true);
     int bottom = dark ? NAVY : WHITE;
     Window window = activity.getWindow();
 
