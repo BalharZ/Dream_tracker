@@ -11,9 +11,8 @@ const GOLD = "hsl(var(--gold))";
 
 /**
  * Dashboard "Your dreams": a picture card per dream with its progress ring.
- * Phones get a swipeable row, wider screens a grid. The image is shown whole
- * (object-contain) over a blurred copy of itself, so any aspect ratio fills
- * the square card without cropping.
+ * Phones get a swipeable row, wider screens a grid. S96: the image always fills
+ * the square card; what doesn't fit is cropped evenly around the center.
  */
 export function DreamShowcase({ dreams, isLoading }: { dreams?: Dream[]; isLoading: boolean }) {
   return (
@@ -81,10 +80,7 @@ export function DreamTile({ dream, onClick, className }: { dream: TileDream; onC
   const content = (
     <>
         {dream.image && (
-          <>
-            <img src={dream.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl" />
-            <img src={dream.image} alt={dream.name} className="absolute inset-0 h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]" />
-          </>
+          <img src={dream.image} alt={dream.name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         )}
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-3 text-white">
