@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { ExactTimeHint } from "@/components/habits/exact-time-hint";
 import { BackupSection } from "@/components/account/backup-section";
+import { ReportBug } from "@/components/account/report-bug";
 import { PRO_FEATURES } from "@/components/plan/paywall-dialog";
 import { ProBadge } from "@/components/plan/pro-badge";
 import { DeleteAccountButton } from "@/components/account/delete-account-button";
@@ -259,6 +260,15 @@ export default function SettingsPage() {
               </p>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Help</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ReportBug appVersion={isNative ? appInfo?.versionName || "unknown version" : null} />
         </CardContent>
       </Card>
 
