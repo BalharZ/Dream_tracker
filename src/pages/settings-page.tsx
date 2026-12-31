@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Sun,
 } from "lucide-react";
+import { ExactTimeHint } from "@/components/habits/exact-time-hint";
 import { DeleteAccountButton } from "@/components/account/delete-account-button";
 import { useToast } from "@/hooks/use-toast";
 import { exportUserData } from "@/lib/export-data";
@@ -199,6 +200,7 @@ export default function SettingsPage() {
         <CardContent className="space-y-4">
           {isNative ? (
             <div className="space-y-4">
+              <ExactTimeHint />
               <div className="space-y-1">
                 <Button
                   variant="outline"

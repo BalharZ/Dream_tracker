@@ -46,10 +46,10 @@ import { HabitDirectionPicker, HabitTypePicker } from "@/components/habits/habit
 import {
   isNativeApp,
   ensureNotificationPermission,
-  ensureExactAlarmPermission,
   scheduleHabitReminder,
   cancelHabitReminder,
 } from "@/lib/local-notifications";
+import { ExactTimeHint } from "@/components/habits/exact-time-hint";
 
 export function HabitForm({
   goals,
@@ -948,18 +948,6 @@ export function HabitForm({
                               "Allow notifications for LifeVoyage in your phone's app settings to get reminders.",
                             variant: "destructive",
                           });
-                          return;
-                        }
-                        // Also make sure exact alarms are allowed so the reminder
-                        // fires on time (sends the user to the OS screen if not).
-                        const exact = await ensureExactAlarmPermission();
-                        if (!exact) {
-                          toast({
-                            title: "Reminders may be delayed",
-                            description:
-                              "Allow “Alarms & reminders” for LifeVoyage so notifications fire at the exact time.",
-                            variant: "destructive",
-                          });
                         }
                         return;
                       }
@@ -988,6 +976,7 @@ export function HabitForm({
                     )}
                   />
                 )}
+                {form.watch("notify") && <ExactTimeHint />}
               </div>
 
               <div className="space-y-4">

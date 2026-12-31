@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { addDays, addMonths, format, startOfDay } from "date-fns";
-import { LocalNotifications } from "@capacitor/local-notifications";
+import { LocalNotifications, type LocalNotificationSchema } from "@capacitor/local-notifications";
 import { supabase } from "@/lib/supabase";
 import type { Habit } from "@shared/schema";
 import { frequencyLabel, habitFrequency } from "@/lib/frequency";
@@ -92,27 +92,39 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 }
 
 /**
- * Make sure the app is allowed to schedule EXACT alarms so timed reminders fire
- * on the minute (not batched to the morning). On Android 12+ this is a special
- * permission; if it isn't granted we send the user straight to the system
- * screen that toggles it — so nobody has to hunt through settings.
- *
- * Returns true if exact alarms are allowed (or the OS/plugin doesn't gate them,
- * in which case they're allowed by default).
+ * May reminders fire on the minute? On Android 12+ that is a special permission
+ * the user gives in the system settings (off by default from Android 14).
+ * Without it Android may deliver a reminder up to about an hour late (S93).
  */
-export async function ensureExactAlarmPermission(): Promise<boolean> {
+export async function exactAlarmsAllowed(): Promise<boolean> {
   if (!isNativeApp()) return true;
   try {
-    const status = await LocalNotifications.checkExactNotificationSetting();
-    if (status.exact_alarm === "granted") return true;
-    // Not granted yet → open the OS screen for it and read the result back.
+    return (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === "granted";
+  } catch {
+    return true; // Older Android or plugin: exact alarms aren't gated.
+  }
+}
+
+/** Opens the system screen with that permission; returns whether it is on afterwards. */
+export async function requestExactAlarms(): Promise<boolean> {
+  try {
     const changed = await LocalNotifications.changeExactNotificationSetting();
     return changed.exact_alarm === "granted";
   } catch (err) {
-    // Older Android or a plugin without the API: exact alarms aren't gated.
-    console.error("Exact alarm setting check failed:", err);
-    return true;
+    console.error("Opening the exact alarm setting failed:", err);
+    return exactAlarmsAllowed();
   }
+}
+
+/**
+ * Always schedule through this. Asked for an exact alarm it may not set, the
+ * plugin opens the system settings on its own, i.e. on every sync (S93).
+ */
+async function scheduleLocal(notifications: LocalNotificationSchema[]): Promise<void> {
+  const isExactNotification = await exactAlarmsAllowed();
+  await LocalNotifications.schedule({
+    notifications: notifications.map((n) => ({ ...n, isExactNotification })),
+  });
 }
 
 // S82: one reminder operation at a time. A sync still running with the old
@@ -425,7 +437,7 @@ async function scheduleOne(habit: Habit, content: HabitContent | undefined): Pro
   const notifications = buildHabitNotifications(habit, content);
   if (notifications.length === 0) return;
   try {
-    await LocalNotifications.schedule({ notifications });
+    await scheduleLocal(notifications);
   } catch (err) {
     console.error("Scheduling local notification failed:", err);
   }
@@ -622,7 +634,7 @@ async function syncStreakSavers(habits: Habit[]): Promise<void> {
       schedule: { at, allowWhileIdle: true },
     });
   }
-  if (notifications.length) await LocalNotifications.schedule({ notifications });
+  if (notifications.length) await scheduleLocal(notifications);
 }
 
 /* ------------------------------------------- S61b: weekly review (Pro) */
@@ -639,16 +651,14 @@ async function syncWeeklyReview(enabled: boolean): Promise<void> {
   at.setHours(WEEKLY_REVIEW_HOUR, 0, 0, 0);
   at.setDate(at.getDate() + ((7 - at.getDay()) % 7)); // next Sunday (or today)
   if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 7);
-  await LocalNotifications.schedule({
-    notifications: [
-      {
-        id: WEEKLY_REVIEW_ID,
-        title: "🗓️ Your weekly review is ready",
-        body: "See which habits carried your week and what to focus on next.",
-        schedule: { at, allowWhileIdle: true },
-      },
-    ],
-  });
+  await scheduleLocal([
+    {
+      id: WEEKLY_REVIEW_ID,
+      title: "🗓️ Your weekly review is ready",
+      body: "See which habits carried your week and what to focus on next.",
+      schedule: { at, allowWhileIdle: true },
+    },
+  ]);
 }
 
 function localDayKey(d: Date): string {

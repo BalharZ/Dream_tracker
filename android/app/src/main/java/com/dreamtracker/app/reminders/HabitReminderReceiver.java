@@ -15,7 +15,6 @@ import com.dreamtracker.app.R;
 import com.dreamtracker.app.widget.ReminderCheck;
 
 import java.io.File;
-import java.util.Calendar;
 
 /**
  * Fires at a habit's reminder time. Re-arms tomorrow's alarm (self-repeating),
@@ -46,16 +45,8 @@ public class HabitReminderReceiver extends BroadcastReceiver {
             : null;
 
         // Re-arm the next day's reminder so it repeats daily without the app.
-        Calendar next = Calendar.getInstance();
-        next.set(Calendar.HOUR_OF_DAY, hour);
-        next.set(Calendar.MINUTE, minute);
-        next.set(Calendar.SECOND, 0);
-        next.set(Calendar.MILLISECOND, 0);
-        if (next.getTimeInMillis() <= System.currentTimeMillis()) {
-            next.add(Calendar.DAY_OF_YEAR, 1);
-        }
-        HabitReminderScheduler.scheduleExact(
-            context, id, next.getTimeInMillis(), title, body, imageUrl, imagePath, hour, minute, alt);
+        HabitReminderScheduler.schedule(
+            context, id, HabitReminderScheduler.nextAt(hour, minute), title, body, imageUrl, imagePath, hour, minute, alt);
 
         // S72/S80: pick positive or negative for this firing (see Alt.negativeNow).
         final boolean useAlt = alt != null && alt.body != null

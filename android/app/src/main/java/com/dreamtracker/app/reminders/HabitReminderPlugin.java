@@ -53,7 +53,7 @@ public class HabitReminderPlugin extends Plugin {
                 // Pre-cache the image to a stable local file now, so the receiver
                 // just reads it from disk at fire time (no network wait).
                 final File imageFile = ReminderImages.cacheFile(getContext(), id);
-                HabitReminderScheduler.scheduleExact(
+                HabitReminderScheduler.schedule(
                     getContext(), id, atMillis, title, body, imageUrl,
                     imageFile.getAbsolutePath(), hour, minute, alt);
 

@@ -50,12 +50,24 @@
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
 
-        <!-- Custom picture-capable habit reminders: exact alarm fires this
+        <!-- Custom picture-capable habit reminders: an alarm fires this
              receiver, which downloads the dream image and posts a
              BigPictureStyle notification (see reminders/HabitReminderReceiver). -->
         <receiver
             android:name=".reminders.HabitReminderReceiver"
             android:exported="false" />
+        <!-- S93: sets the reminders again after a restart or an app update and
+             once the user allows exact alarms. -->
+        <receiver
+            android:name=".reminders.ReminderRestoreReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -75,13 +87,12 @@
          local-notifications plugin; declared here for the custom reminders). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- S20: exact daily habit reminders. Without an exact-alarm permission the
-         local-notifications plugin falls back to an inexact alarm (setAndAllowWhileIdle),
-         which Android batches/delays in Doze — reminders then fire minutes late or not
-         when expected. This APK is sideloaded (not distributed via Play), so
-         USE_EXACT_ALARM is auto-granted; SCHEDULE_EXACT_ALARM covers Android 12 (API 31-32). -->
-    <uses-permission
-        android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Needed by ReminderRestoreReceiver. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- S93: reminders on the minute. The user allows it in the system settings
+         (from Android 14 it is off by default); without it a reminder may come up
+         to about an hour late. Never add USE_EXACT_ALARM back: Google Play accepts
+         it only in alarm clocks and calendars. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 </manifest>
