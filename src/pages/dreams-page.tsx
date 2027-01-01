@@ -10,7 +10,7 @@ import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState, PageHeader, PageSkeleton } from "@/components/ui/page-header";
-import { Plus, Loader2, Star, Trash2, ImageIcon, X } from "lucide-react";
+import { Plus, LayoutGrid, Loader2, Star, Trash2, ImageIcon, X } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormDescription } from "@/components/ui/form";
 import { useState } from "react";
 import { usePlan } from "@/hooks/use-plan";
@@ -39,7 +39,20 @@ type Dream = {
   created_at: string;
 };
 
+// S97: square cards, or each card in the shape of its picture (masonry).
+const LAYOUT_KEY = "dreams_layout";
+const LAYOUTS = [
+  { id: "squares", label: "Squares", Icon: LayoutGrid },
+  { id: "whole", label: "Full images", Icon: ImageIcon },
+] as const;
+type Layout = (typeof LAYOUTS)[number]["id"];
+
 export default function DreamsPage() {
+  const [layout, setLayout] = useState<Layout>(() => (localStorage.getItem(LAYOUT_KEY) === "whole" ? "whole" : "squares"));
+  const chooseLayout = (id: Layout) => {
+    setLayout(id);
+    localStorage.setItem(LAYOUT_KEY, id);
+  };
   const { user } = useAuth();
   const { allowCreate } = usePlan();
   const [open, setOpen] = useState(false);
@@ -105,12 +118,35 @@ export default function DreamsPage() {
       {!dreams?.length && (
         <EmptyState icon={Star} title="No dreams yet" text="Start with the big picture. What do you want in life?" />
       )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {!!dreams?.length && (
+        <div className="ml-auto flex w-fit gap-1 rounded-xl bg-muted p-1" role="group" aria-label="Layout">
+          {LAYOUTS.map(({ id, label, Icon }) => (
+            <Button
+              key={id}
+              size="sm"
+              variant={layout === id ? "default" : "ghost"}
+              aria-pressed={layout === id}
+              onClick={() => chooseLayout(id)}
+            >
+              <Icon />
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
+      <div
+        className={
+          layout === "whole"
+            ? "gap-4 sm:columns-2 lg:columns-3"
+            : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        }
+      >
         {dreams?.map((dream) => (
           <DreamTile
             key={dream.id}
             dream={dream}
-            className="w-full"
+            whole={layout === "whole"}
+            className={cn("w-full sm:w-full", layout === "whole" && "mb-4 break-inside-avoid")}
             onClick={() => {
               setSelectedDream(dream);
               setOpen(true);

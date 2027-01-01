@@ -67,22 +67,42 @@ function Row({ children }: { children: React.ReactNode }) {
 /**
  * One dream as a picture tile. Without `onClick` it links to the Dreams page
  * (dashboard); with it, it's a button (Dreams page opens the editor).
+ * `whole` (S97): the tile takes the shape of the image, nothing is cropped.
  */
 type TileDream = Pick<Dream, "name" | "image" | "positive_motivation" | "progress">;
 
-export function DreamTile({ dream, onClick, className }: { dream: TileDream; onClick?: () => void; className?: string }) {
+export function DreamTile({
+  dream,
+  onClick,
+  className,
+  whole = false,
+}: {
+  dream: TileDream;
+  onClick?: () => void;
+  className?: string;
+  whole?: boolean;
+}) {
   const progress = Math.max(0, Math.min(100, dream.progress || 0));
   const done = progress >= 100;
   const tileClass = cn(
-    "group relative block aspect-square w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-navy text-left shadow-card ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto",
+    "group relative block w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-navy text-left shadow-card ring-1 ring-black/5 transition-transform hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto",
+    // The minimum keeps room for the text on very wide pictures and while loading.
+    whole && dream.image ? "min-h-40" : "aspect-square",
     className
   );
   const content = (
     <>
         {dream.image && (
-          <img src={dream.image} alt={dream.name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+          <img
+            src={dream.image}
+            alt={dream.name}
+            className={cn(
+              "w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]",
+              whole ? "block h-auto min-h-40" : "absolute inset-0 h-full"
+            )}
+          />
         )}
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 min-h-28 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-3 text-white">
           <div className="min-w-0 flex-1">
             <h3 className="line-clamp-2 text-lg font-semibold leading-tight drop-shadow">{dream.name}</h3>
